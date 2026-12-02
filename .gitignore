@@ -1,0 +1,20 @@
+.pio/
+.vscode/
+*.pyc
+__pycache__/
+# The pinned ExpressLRS files, fetched by scripts/target_model.py and verified
+# against targets/upstream/*/MANIFEST.json (ExpressLRS/targets has no licence).
+.cache/
+
+# ESP-IDF writes these into the project root on every device build.
+managed_components/
+.dummy/
+sdkconfig.*
+
+# include/generated/ is committed, except the per-target headers. A target
+# header restates its upstream ExpressLRS layout, so it is build output: every
+# device build writes it, and gen_target --check holds it to the digest in its
+# committed targets/provenance/ record, so an edit to a pin map that was not
+# regenerated still fails the check. target.h, the selection header and
+# web_assets.h are committed.
+include/generated/target_*.h

@@ -1,0 +1,12 @@
+{
+  "name": "SetupStage",
+  "dependencies": [
+    { "name": "Rtos" },
+    { "name": "Setup" },
+    { "name": "CameraStack" },
+    { "name": "Config" },
+    { "name": "Controls" },
+    { "name": "Diag" }
+  ],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

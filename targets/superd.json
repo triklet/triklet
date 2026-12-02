@@ -1,0 +1,35 @@
+{
+    "//": "BETAFPV SuperD 2.4 -- the PRODUCTION target. Single-occupant: the",
+    "//": "image replaces the receiver firmware. The hardware is the vendored ExpressLRS",
+    "//": "product mapping; this file carries only what that model cannot.",
+
+    "identity": "superd",
+    "display_name": "BETAFPV SuperD",
+    "class": "elrs-derived",
+    "class_reason": "a BETAFPV SuperD 2.4 GHz receiver, shipped with the ExpressLRS bootloader, flash layout and flashing workflow",
+
+    "upstream": {
+        "release": "4.1.0",
+        "product": "betafpv.rx_2400.superd"
+    },
+
+    "platform": {
+        "board": {
+            "value": "pico32",
+            "reason": "names the part: the SuperD carries an ESP32-PICO-D4 (4 MB DIO in-package flash), which upstream's esp32dev does not"
+        }
+    },
+
+    "geometry": {
+        "table": "superd_partitions.csv",
+        "elrs_compatible": true
+    },
+
+    "extensions": {
+        "reserved_pins": {
+            "pins": [6, 7, 8, 11, 16, 17],
+            "reason": "the PICO-D4's in-package flash: 6/7/8/11, and D2/D3 on 16/17 (datasheet-claimed, not verified in-tree)"
+        },
+        "indicator_level": 48
+    }
+}

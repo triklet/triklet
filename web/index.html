@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title data-t="page.title"></title>
+<script>try{if(localStorage.getItem('cbTheme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
+<style>
+/* One file, no framework: four tabs do not need a bundler. A dark theme and a
+   light one. A field is committed by its tab's Save Changes, a button acts at
+   once, one line of help per card, and the rest behind a collapsed About row. */
+:root{--bg:#0b0d10;--panel:#15181d;--panel2:#1d2229;--line:#343b45;--text:#f5f7fa;--muted:#9ca6b3;--ok:#8fe388;--warn:#ffd166;--danger:#ff7b7b;--white:#eef2f6;--live:#ff9f43;
+--bar:#0e1115;--btnline:#5b6571;--connbg:#e9eef3;--dangerbg:#241516;--dangerbg2:#261719;--dangerline:#7b3f3f;--dangerline2:#683b3f;--dangertext:#ffc9c9;--disbg:#20252c;--disline:#30363f;--distext:#68727f;--distext2:#555e68;--field:#101317;--fill:#c9d0d8;--grey:#6b7683;--hintline:#505965;--hinttext:#c4ccd6;--knob:#c9d0d8;--line4:#2a3038;--livebg:#2f1f0f;--livebg2:#3a2410;--liveline:#8a5a2b;--livetext:#ffd3a8;--logo:#fff;--mark:#fff;--offbg:#171a1f;--offline:#454c56;--offtext:#b0b7c0;--okbg:#15251a;--okfill:#244426;--okhi:#b9f0b4;--okline:#3b5740;--okline2:#4f6c50;--okline3:#527052;--on:#0b0d10;--primline:#69727d;--selline:#58616e;--sheet:#13171c;--sheetline:#5a626c;--soft:#171b20;--swbg:#333a44;--swline:#4a535f;--thumb:#edf1f5;--thumbline:#fff;--tick:#737e8a;--track:#2f3640;--trackline:#454d58;--warnbg:#2a2412;--warnbg2:#221e12;--warnline:#665a28;--warntext:#f1dfa4;--zdl:#6b7683;--zone:#9098a2;--zonedim:#4b535e;--zoneline:#c7ced6;--zonetext:#c7ced6;color-scheme:dark}
+:root[data-theme=light]{--bg:#f2f4f7;--panel:#ffffff;--panel2:#f1f3f6;--line:#d3d9e0;--text:#111316;--muted:#5a6472;--ok:#1a7f37;--warn:#8a6100;--danger:#c62828;--white:#111316;--live:#b85300;
+--bar:#ffffff;--btnline:#a3acb7;--connbg:#111316;--dangerbg:#fdeaea;--dangerbg2:#fdeaea;--dangerline:#dc8f8f;--dangerline2:#e3a3a3;--dangertext:#7a1717;--disbg:#e8ebef;--disline:#dde2e8;--distext:#9aa3ad;--distext2:#a9b1bb;--field:#ffffff;--fill:#36404b;--grey:#9aa4b0;--hintline:#b9c1cb;--hinttext:#36404b;--knob:#ffffff;--line4:#e1e5ea;--livebg:#ffecd9;--livebg2:#ffecd9;--liveline:#dba066;--livetext:#7a3600;--logo:#000000;--mark:#111316;--offbg:#eef1f4;--offline:#c3cad3;--offtext:#5a6472;--okbg:#e3f4e6;--okfill:#cdebd3;--okhi:#136b2c;--okline:#9fd3aa;--okline2:#6dbb7f;--okline3:#6dbb7f;--on:#ffffff;--primline:#111316;--selline:#8c96a3;--sheet:#ffffff;--sheetline:#c3cad3;--soft:#eef1f4;--swbg:#c9d0d8;--swline:#aab3bd;--thumb:#ffffff;--thumbline:#5a6472;--tick:#6b7480;--track:#dde2e8;--trackline:#bfc7d0;--warnbg:#fff1c2;--warnbg2:#fff6d6;--warnline:#d4b24a;--warntext:#5c4400;--zdl:#9aa4b0;--zone:#7d8793;--zonedim:#c9d0d8;--zoneline:#5a6472;--zonetext:#36404b;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input{font:inherit}
+.page{max-width:480px;margin:0 auto}
+header{background:var(--bar);border-bottom:1px solid var(--line);padding:18px 16px 11px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ready{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:850}
+.hdrside{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex:1}
+/* The page names its language in its own words; the picker stays the size of its longest name. */
+.langpick,.themeBtn{border:1px solid var(--line);background:var(--field);color:var(--muted);border-radius:7px}
+.langpick{font-size:11px;font-weight:700;padding:3px 4px;max-width:96px}
+.brand{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.themeBtn{display:grid;place-items:center;width:24px;height:24px;padding:0;cursor:pointer}
+.themeBtn svg{width:14px;height:14px}
+.themeBtn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+/* Chinese wants a CJK face before the Latin stack picks one by accident. */
+html:lang(zh-Hans) body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Segoe UI",Roboto,sans-serif}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.warn{background:var(--warn)}.dot.danger{background:var(--danger)}
+.banner{margin-top:9px;background:var(--livebg2);border:1px solid var(--live);color:var(--livetext);border-radius:9px;padding:7px 10px;font-size:11px;font-weight:900;letter-spacing:.4px;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bar);padding:9px 9px 0;position:sticky;top:0;z-index:7;border-bottom:1px solid var(--soft)}
+.tabbtn{position:relative;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:800;padding:10px 2px 9px;border-bottom:3px solid transparent;cursor:pointer}
+.tabbtn.active{color:var(--text);border-bottom-color:var(--text)}
+/* A tab holding unsaved edits: the dot says so from any tab. */
+.tabbtn.dirty:after{content:"";position:absolute;top:7px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.screen{display:none;padding:14px 14px 26px}.screen.active{display:block}.screen>*+*{margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.card.danger-card{border-color:var(--dangerline)}.card.warn-card{border-color:var(--warnline)}
+.card.active-card{border-color:var(--okline2)}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.cardtitle{font-size:15px;font-weight:850}
+.sub{font-size:11px;color:var(--muted);line-height:1.35}
+.body{padding:13px 14px;display:grid;gap:12px}
+.pill{font-size:11px;font-weight:900;padding:5px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);background:var(--okbg);border-color:var(--okline)}.pill.warn{color:var(--warn);background:var(--warnbg);border-color:var(--warnline)}.pill.danger{color:var(--danger);background:var(--dangerbg2);border-color:var(--dangerline2)}.pill.live{color:var(--live);background:var(--livebg);border-color:var(--liveline)}
+.rows{display:grid;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}
+/* A label keeps its words on one line up to half the row; a long value wraps beside it. */
+.label{color:var(--muted);flex:0 0 auto;max-width:50%}.value{font-weight:800;text-align:right}
+.oktext{color:var(--ok)}.warntext{color:var(--warn)}.dangertext{color:var(--danger)}
+.hint{padding:10px 11px;border-radius:10px;border:1px dashed var(--hintline);background:var(--soft);color:var(--hinttext);font-size:11.5px;line-height:1.42}
+.hint.warn{border-color:var(--warnline);background:var(--warnbg2);color:var(--warntext)}.hint.danger{border-color:var(--dangerline);background:var(--dangerbg);color:var(--dangertext)}
+.sectionlabel{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:850}
+.group{padding:2px 4px 0}
+.conds:empty{display:none}.conds>.hint+.hint{margin-top:10px}
+.btn{border:1px solid var(--btnline);background:var(--field);color:var(--text);border-radius:10px;padding:10px 11px;font-size:12px;font-weight:850;cursor:pointer}
+.btn.primary{background:var(--white);color:var(--on);border-color:var(--primline)}
+.btn:disabled{background:var(--disbg);color:var(--distext);border-color:var(--disline);cursor:default}
+.btn.danger{background:var(--dangerbg);color:var(--danger);border-color:var(--dangerline)}
+.full{width:100%}
+.savebar{position:sticky;bottom:0;padding-top:8px;background:linear-gradient(to bottom,transparent,var(--bg) 32%);z-index:4}
+.verdict{margin-top:6px;font-size:12px;font-weight:800;text-align:center}.verdict:empty{display:none}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--danger)}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 11px}.choice strong{font-size:13px}.choice .sub{margin-top:2px}
+.switch{width:46px;height:26px;border-radius:999px;background:var(--swbg);border:1px solid var(--swline);position:relative;cursor:pointer;flex:0 0 auto;padding:0}.switch:after{content:"";position:absolute;width:20px;height:20px;top:2px;left:3px;border-radius:50%;background:var(--knob);transition:.16s}.switch.on{background:var(--okfill);border-color:var(--okline3)}.switch.on:after{left:21px;background:var(--ok)}.switch:disabled{opacity:.5;cursor:default}.switch:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+/* The one collapsed row a card may carry: closed by default, the help inside. */
+details.more{border:1px solid var(--line);border-radius:10px;background:var(--field)}
+details.more>summary{cursor:pointer;list-style:none;padding:8px 11px;font-size:11px;color:var(--muted);font-weight:800;display:flex;justify-content:space-between;align-items:center}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:after{content:"▸";font-size:12px}
+details.more[open]>summary:after{content:"▾"}
+details.more>.inner{padding:2px 11px 10px;display:grid;gap:8px}
+
+/* Status */
+.cameraName{font-size:19px;font-weight:900;margin-bottom:4px}.cameraName .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--muted);margin-left:8px;letter-spacing:1px}.cameraMeta{font-size:12px;color:var(--muted)}
+.metricgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px}.metric.wide{grid-column:1/-1}.k{font-size:10px;text-transform:uppercase;letter-spacing:.65px;color:var(--muted);font-weight:800;margin-bottom:5px}.v{font-size:15px;font-weight:850}.v.muted{color:var(--muted);font-weight:700}
+.controlSummary{padding:7px}
+.controlSumRow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:11px 9px}
+.controlSumRow+.controlSumRow{border-top:1px solid var(--line)}
+.controlName{font-size:15px;font-weight:850;margin-bottom:3px}.mapping{font-size:11px;color:var(--muted)}
+.liveState{width:140px;text-align:center;padding:7px 8px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:11px;font-weight:900;background:var(--field)}
+.liveState.nodata{color:var(--warn);border-color:var(--warnline)}
+
+/* Cameras and the sheets */
+.camList{padding:6px}.camrow{display:grid;grid-template-columns:46px auto minmax(min-content,1fr);align-items:center;gap:9px;padding:11px 9px;border:1px solid transparent;border-radius:12px;cursor:pointer}.camrow+.camrow{margin-top:3px}.camrow.selected{background:var(--panel2);border-color:var(--selline)}
+.order{display:grid;grid-template-columns:1fr 1fr;gap:3px}.order button{width:21px;height:24px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--text);font-size:11px;font-weight:900}.order button:disabled{color:var(--distext2);border-color:var(--line4)}
+.camtitle{font-size:14px;font-weight:850;margin-bottom:3px;overflow-wrap:anywhere}.camtitle .tag{font-size:11px;margin-left:6px}.cammeta{font-size:11px;color:var(--muted);line-height:1.25}
+.availability{font-size:10px;font-weight:900;border-radius:999px;padding:5px 7px;border:1px solid;text-align:center;justify-self:end;word-break:keep-all}.availability.on{color:var(--ok);background:var(--okbg);border-color:var(--okline)}.availability.off{color:var(--offtext);background:var(--offbg);border-color:var(--offline)}.availability.conn{color:var(--on);background:var(--connbg);border-color:var(--mark)}
+.settings{padding:13px 14px;display:grid;gap:14px}.fieldrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.textinput.tag{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-transform:uppercase;width:110px;margin-left:0}
+.identRow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.identRow>.sub{flex:1 1 170px;min-width:0}
+.identPanel>.sub{margin-top:6px}
+.identBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:20;align-items:flex-end}.modal.show{display:flex}
+.sheet{width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;background:var(--sheet);border-top:1px solid var(--sheetline);border-radius:18px 18px 0 0;padding:16px;max-height:88%;overflow:auto}
+.sheetTitle{font-size:16px;font-weight:900;margin-bottom:12px}
+.candidate{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.progress{height:6px;background:var(--track);border-radius:999px;overflow:hidden;border:1px solid var(--trackline)}.progress>div{height:100%;background:var(--fill);width:0;transition:width .3s linear}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.linkbtn{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 0;cursor:pointer;justify-self:start;text-align:left}
+.aboutList{display:grid;gap:6px;margin:4px 0 8px}.aboutList .row{font-size:12px}.aboutList .value{font-weight:700}
+.licText{white-space:pre-wrap;font-size:10.5px;line-height:1.4;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 8px;max-height:180px;overflow:auto}
+
+/* Controls */
+.modeList{display:flex;flex-wrap:wrap;gap:5px}
+.modeChip{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 7px;min-height:32px}
+.modeChip strong{font-size:12px;white-space:nowrap}
+.modeChip input{width:14px;height:14px;margin:0;accent-color:var(--mark)}
+.fieldlabel{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:850;margin-bottom:6px}
+.osdpreview{background:#000;border:1px solid #2a3038;border-radius:8px;padding:9px 11px;display:grid;gap:4px}.osdline{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;letter-spacing:1.5px;color:#f5f5f5;white-space:pre}.osdline .n{color:#5b6571;font-size:10px;letter-spacing:0;margin-right:8px}
+.typeRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.channel,.textinput{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);padding:10px 11px;font-size:13px;font-weight:800}
+.channel:disabled{color:var(--muted)}
+/* Behaviour and channel side by side only where each fits its longest pick (about 160 px); one box height. */
+.kindRow{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end}
+.kindRow .channel{height:41px}
+.channel.static{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.textinput{font-variant-numeric:tabular-nums}
+.liveLine{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px}
+.live-v{font-weight:900;font-variant-numeric:tabular-nums}.live-v.stale{color:var(--danger)}
+.live-v.latched{color:var(--ok)}.live-v.pressed{color:var(--live)}
+.liveState .press{display:block;margin-top:3px;color:var(--live);font-size:10px}
+.axisWrap{display:grid;gap:6px}
+.axisTop{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}.axisTop strong{color:var(--text);font-variant-numeric:tabular-nums}
+.axis{position:relative;height:73px;margin:0 8px}
+.axisTrack{position:absolute;left:0;right:0;top:34px;height:9px;background:var(--track);border:1px solid var(--trackline);border-radius:999px}
+.zone{position:absolute;top:34px;height:9px;background:var(--zone);border:1px solid var(--zoneline);border-radius:999px}
+.zone.dim{background:var(--zonedim);border-color:var(--zdl)}
+.card.active-card .zone{background:var(--ok);border-color:var(--okhi)}
+.card.active-card .zone.dim{background:var(--zonedim);border-color:var(--zdl)}
+.zoneLabel{position:absolute;top:45px;transform:translateX(-50%);font-size:9.5px;font-weight:900;text-transform:uppercase;color:var(--zonetext);white-space:nowrap;letter-spacing:.3px}
+.hyst{position:absolute;top:31px;height:15px;width:1px;background:var(--grey)}
+.rangeInput{position:absolute;left:-8px;width:calc(100% + 16px);top:27px;height:23px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}
+.rangeInput::-webkit-slider-runnable-track{height:23px;background:transparent}
+.rangeInput::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:23px;border-radius:8px;background:var(--thumb);border:1px solid var(--thumbline);pointer-events:auto;cursor:ew-resize;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.rangeInput::-moz-range-track{height:23px;background:transparent}
+.rangeInput::-moz-range-thumb{width:14px;height:21px;border-radius:8px;background:var(--thumb);border:1px solid var(--thumbline);pointer-events:auto;cursor:ew-resize}
+.liveMarker{position:absolute;top:18px;width:3px;height:39px;background:var(--mark);border-radius:2px;transform:translateX(-50%)}
+.liveMarker:before{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:8px solid var(--mark)}
+.liveMarker.nodata{background:var(--grey);opacity:.6}.liveMarker.nodata:before{border-bottom-color:var(--grey)}
+.liveVal{position:absolute;top:58px;transform:translateX(-50%);font-size:9.5px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.liveVal.atlo{transform:none}.liveVal.athi{transform:translateX(-100%)}
+.liveVal.nodata{color:var(--muted)}
+.axisTicks{display:flex;justify-content:space-between;color:var(--tick);font-size:9.5px;margin:0 8px;font-variant-numeric:tabular-nums}
+/* The triklet logo, the package's primary lockup with its wordmark as outlines (Inter
+   Semibold, no font to load), drawn once for both themes: structure and wordmark take the
+   theme's colour, the trigger stays red. */
+.logo{display:block;height:32px;width:auto;color:var(--logo)}
+/* @only receiver */
+.page.wide{max-width:none}
+.elrsFrame{display:block;width:100%;height:calc(100vh - 190px);min-height:420px;border:1px solid var(--line);border-radius:12px;background:#fff}
+#overlapHints>*+*{margin-top:8px}
+/* @end */
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <div class="topline"><div class="brand"><svg class="logo" role="img" aria-label="triklet" viewBox="12 12 345.495 100"><g transform="translate(12.000,12.000) scale(0.534759)"><path d="M 38.4617 78.4459 C 37.4438 78.4001 36.4305 77.9873 35.4618 77.4966 C 34.4277 76.9728 33.4446 76.3602 32.4726 75.7485 C 30.7284 74.6507 29.0200 73.5556 27.3066 72.4556 C 23.6601 70.1147 19.9905 67.7516 16.4179 65.2613 C 14.6234 64.0104 12.8534 62.7274 11.0713 61.4589 C 9.3334 60.2219 7.5841 58.9987 6.0718 57.4698 C 5.1975 56.5859 4.4024 55.5999 3.8877 54.4593 C 3.4571 53.5055 3.2226 52.4436 3.2871 51.4391 C 3.4060 49.5850 4.5435 47.9265 5.8746 46.5371 C 9.0253 43.2482 13.2608 41.4664 17.4274 39.6964 C 21.4406 37.9916 25.3898 36.2978 29.4251 34.7612 C 33.7099 33.1296 38.0917 31.6753 42.4773 30.2786 C 46.7901 28.9051 51.1066 27.5874 55.4550 26.3466 C 60.3363 24.9537 65.2578 23.6578 70.2041 22.4778 C 74.7253 21.3991 79.2673 20.4174 83.8160 19.4609 C 88.7229 18.4291 93.6377 17.4268 98.5650 16.4761 C 103.5101 15.5219 108.4679 14.6197 113.4362 13.7829 C 118.4378 12.9405 123.4500 12.1644 128.4650 11.3859 C 133.4548 10.6112 138.4473 9.8341 143.4502 9.1298 C 148.7771 8.3799 154.1158 7.7126 159.4557 7.0866 C 164.5454 6.4900 169.6362 5.9310 174.7501 5.4870 C 180.3148 5.0039 185.9067 4.6569 191.4480 4.1965 C 194.4277 3.9490 197.3928 3.6687 200.4423 3.8841 C 202.9686 4.0625 205.5528 4.5811 207.2008 6.4251 C 207.9487 7.2619 208.5038 8.3717 208.6372 9.5180 C 208.7610 10.5815 208.5218 11.6765 208.0292 12.5437 C 206.9579 14.4296 204.6879 15.2384 202.4823 16.0289 C 198.2452 17.5476 194.2456 18.9993 190.1863 20.4853 C 185.6685 22.1391 181.0769 23.8353 176.5102 25.4733 C 172.4748 26.9208 168.4588 28.3229 164.4126 29.6871 C 159.7846 31.2474 155.1172 32.7582 150.4689 34.2949 C 146.2851 35.6780 142.1169 37.0819 137.9417 38.4797 C 133.4472 39.9843 128.9447 41.4818 124.4496 42.9938 C 120.1120 44.4528 115.7814 45.9254 111.4587 47.4286 C 107.1115 48.9402 102.7723 50.4829 98.4658 52.1091 C 94.4312 53.6327 90.4253 55.2298 86.4354 56.8692 C 82.0898 58.6549 77.7633 60.4907 73.4550 62.3672 C 69.6427 64.0276 65.8448 65.7198 62.0830 67.4896 C 57.9986 69.4112 53.9569 71.4243 49.9499 73.4425 C 47.9509 74.4494 45.9606 75.4575 43.9449 76.5232 C 43.1041 76.9677 42.2589 77.4222 41.3870 77.7896 C 40.4319 78.1921 39.4447 78.4901 38.4617 78.4459 Z" fill="currentColor"/><path d="M 61.3192 182.7516 C 60.8279 182.9152 60.3054 182.9303 60.1236 182.5709 C 59.9205 182.1691 60.1431 181.2994 60.3549 180.5315 C 60.6767 179.3647 60.9735 178.4328 61.2813 177.4801 C 61.8060 175.8558 62.3627 174.1710 62.9226 172.4931 C 64.0685 169.0590 65.2279 165.6540 66.3951 162.2461 C 68.7603 155.3407 71.1575 148.4237 73.4698 141.4803 C 75.8477 134.3402 78.1360 127.1720 80.4443 120.0159 C 81.6133 116.3921 82.7874 112.7714 83.4193 109.0041 C 83.5704 108.1035 83.6905 107.1945 83.5221 106.3033 C 83.3647 105.4708 82.9554 104.6538 82.4140 103.9963 C 81.3964 102.7606 79.9124 102.0883 78.4510 101.3975 C 75.0652 99.7970 71.8011 98.0976 68.4533 96.4693 C 66.7789 95.6549 65.0836 94.8582 63.4234 94.0407 C 61.7842 93.2335 60.1792 92.4060 58.4730 91.7022 C 57.6497 91.3626 56.8027 91.0517 56.0895 90.4897 C 55.4061 89.9511 54.8455 89.1818 54.9351 88.4859 C 55.0365 87.6985 55.9704 87.0051 56.8423 86.4519 C 57.4460 86.0689 58.0199 85.7532 58.5958 85.4386 C 61.6913 83.7479 64.8438 82.0920 68.0293 80.5002 C 74.3926 77.3206 80.8880 74.3966 87.4280 71.6112 C 94.0083 68.8087 100.6337 66.1464 107.4352 63.8585 C 111.0942 62.6277 114.8041 61.5052 118.4594 60.3944 C 120.4040 59.8036 122.3330 59.2160 124.4367 59.0045 C 126.5743 58.7895 128.8923 58.9629 130.4267 60.1844 C 131.6640 61.1695 132.3918 62.8362 132.8205 64.5069 C 133.4150 66.8241 133.4341 69.1491 133.3291 71.4774 C 133.1326 75.8331 132.5017 80.2007 131.4206 84.4253 C 129.6974 91.1589 126.8303 97.5290 123.4524 103.5943 C 120.1382 109.5452 116.3324 115.2027 112.3535 120.7447 C 104.4799 131.7115 95.9288 142.2261 87.3922 152.7049 C 83.1579 157.9025 78.9272 163.0913 74.5057 168.1758 C 72.3723 170.6292 70.1944 173.0583 68.1084 175.4631 C 66.9918 176.7504 65.9014 178.0307 64.7764 179.4695 C 63.7184 180.8223 62.6298 182.3152 61.3192 182.7516 Z" fill="currentColor"/><path d="M 109.4689 168.5297 C 105.4756 168.8677 101.4676 169.0935 97.3225 168.9677 C 96.5360 168.9439 95.7445 168.9074 95.3215 168.4596 C 94.9256 168.0405 94.8526 167.2612 95.1615 166.6479 C 95.2609 166.4506 95.3999 166.2704 95.5478 166.1005 C 96.5511 164.9486 97.9669 164.2708 99.3697 163.5797 C 104.5153 161.0450 109.4876 158.3329 114.4358 155.5729 C 124.2902 150.0763 134.0490 144.3897 143.4432 138.0677 C 152.7688 131.7918 161.7352 124.8900 170.1592 117.5038 C 174.3777 113.8049 178.4603 109.9846 182.4881 105.8387 C 184.5418 103.7247 186.5814 101.5261 189.3063 101.2814 C 190.9149 101.1370 192.7623 101.6735 194.3483 102.4436 C 195.4842 102.9952 196.4860 103.6666 197.4766 104.3495 C 202.1153 107.5475 206.5080 110.9984 210.2932 115.4370 C 212.2516 117.7335 214.0473 120.2943 214.5176 123.1055 C 214.9780 125.8575 214.1683 128.8493 212.4637 131.1147 C 210.7600 133.3790 208.1623 134.9174 205.6748 136.4646 C 203.1995 138.0044 200.8332 139.5529 198.4046 141.0158 C 193.6066 143.9059 188.5654 146.4615 183.4388 148.8259 C 160.1570 159.5640 135.1169 166.3594 109.4689 168.5297 Z" fill="currentColor"/><path d="M 136.3274 120.6798 C 135.8378 120.6214 135.4999 120.1393 135.4553 119.5442 C 135.4306 119.2148 135.4957 118.8508 135.5861 118.4929 C 135.9368 117.1042 136.6683 115.8079 137.3227 114.5057 C 138.3262 112.5088 139.1488 110.4980 139.9505 108.4678 C 141.6749 104.1007 143.3026 99.6434 144.5000 95.0785 C 145.8354 89.9875 146.6356 84.7627 147.0248 79.4764 C 147.4436 73.7882 147.3864 68.0288 145.9269 62.4664 C 145.5743 61.1228 145.1399 59.7907 145.1942 58.4562 C 145.2459 57.1860 145.7405 55.9136 146.5165 54.9220 C 147.8901 53.1666 150.1454 52.2910 152.3596 51.4642 C 156.7793 49.8138 161.0353 48.3577 165.4113 46.9704 C 170.0186 45.5098 174.7589 44.1255 179.4538 42.9897 C 181.7821 42.4265 184.0992 41.9244 186.4620 41.3010 C 189.0952 40.6063 191.7852 39.7609 194.4083 40.4892 C 195.5864 40.8163 196.7511 41.4608 197.3172 42.4227 C 197.9609 43.5165 197.8308 45.0207 197.5547 46.4249 C 197.1155 48.6582 196.3071 50.6385 195.4581 52.6182 C 193.6556 56.8214 191.6706 61.0219 189.4452 65.0823 C 185.2916 72.6606 180.3006 79.7505 174.8167 86.4594 C 169.2468 93.2735 163.1684 99.6945 156.5657 105.5088 C 153.4146 108.2837 150.1441 110.9204 146.8009 113.4911 C 145.0323 114.8511 143.2435 116.1926 141.5159 117.4564 C 140.6266 118.1070 139.7535 118.7371 138.7078 119.4970 C 137.8948 120.0879 136.9774 120.7574 136.3274 120.6798 Z" fill="#FF1A1A"/></g><g transform="translate(150.578,34.000) scale(0.036616)"><path d="M655 1118H439V1384H179V1118H20V914H179V293C179 95 298 -15 512 -15C567 -15 629 -8 686 9L645 210C620 204 574 197 550 197C471 197 439 234 439 315V914H655Z" fill="currentColor" transform="translate(-20.000,1561.000) scale(1,-1)"/><path d="M138 0H398V658C398 800 505 900 650 900C696 900 751 893 773 887V1126C748 1130 707 1133 678 1133C550 1133 442 1060 402 931H390V1118H138Z" fill="currentColor" transform="translate(703.000,1561.000) scale(1,-1)"/><path d="M138 0H398V1118H138ZM268 1276C351 1276 420 1340 420 1419C420 1498 351 1561 268 1561C185 1561 117 1498 117 1419C117 1340 185 1276 268 1276Z" fill="currentColor" transform="translate(1516.000,1561.000) scale(1,-1)"/><path d="M138 0H398V376L494 479L839 0H1151L692 635L1125 1118H820L417 667H398V1490H138Z" fill="currentColor" transform="translate(2052.000,1561.000) scale(1,-1)"/><path d="M398 1490H138V0H398Z" fill="currentColor" transform="translate(3218.000,1561.000) scale(1,-1)"/><path d="M632 -23C881 -23 1055 96 1109 277L870 326C835 231 749 181 635 181C468 181 355 287 348 486H1126V568C1126 960 888 1132 615 1132C295 1132 89 896 89 552C89 202 295 -23 632 -23ZM349 663C361 812 457 928 616 928C771 928 858 823 873 663Z" fill="currentColor" transform="translate(3754.000,1561.000) scale(1,-1)"/><path d="M655 1118H439V1384H179V1118H20V914H179V293C179 95 298 -15 512 -15C567 -15 629 -8 686 9L645 210C620 204 574 197 550 197C471 197 439 234 439 315V914H655Z" fill="currentColor" transform="translate(4965.000,1561.000) scale(1,-1)"/></g></svg><button class="themeBtn" id="themeBtn" type="button" data-t-title="hdr.theme" data-t-aria-label="hdr.theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button></div><div class="hdrside"><div class="ready"><span class="dot" id="hdrDot"></span><span id="hdr" data-t="hdr.setup"></span></div><select class="langpick" id="langPick" data-t-title="hdr.lang" data-t-aria-label="hdr.lang"></select></div></div>
+  <div class="banner" id="lostBanner" data-t="banner.lost" hidden></div>
+  <div class="banner" id="supersededBanner" data-t="banner.superseded" hidden></div>
+</header>
+<nav class="tabs">
+  <!-- @only standalone -->
+  <button class="tabbtn active" data-tab="status" data-t="tab.status"></button>
+  <!-- @end -->
+  <button class="tabbtn" data-tab="cameras" data-t="tab.cameras"></button>
+  <button class="tabbtn" data-tab="controls" data-t="tab.controls"></button>
+  <button class="tabbtn" data-tab="config" data-t="tab.config"></button>
+  <!-- @only receiver -->
+  <button class="tabbtn" data-tab="elrs" data-t="tab.elrs"></button>
+  <!-- @end -->
+</nav>
+<main>
+<!-- @only standalone -->
+<!-- The overview, read-only. -->
+<section class="screen active" id="status">
+  <div class="conds" id="statusConds"></div>
+  <div class="card" id="camCard">
+    <div class="cardhead"><div class="cardtitle" data-t="cam.title"></div><div class="pill" id="camPill" data-t="cam.pill.none"></div></div>
+    <div class="body">
+      <div><div class="cameraName"><span id="camName" data-t="cam.none"></span><span class="tag" id="camTag"></span></div><div class="cameraMeta" id="camMeta"></div></div>
+      <div class="metricgrid">
+        <div class="metric wide" id="camLinkM" hidden><div class="k" data-t="cam.link"></div><div class="v muted" id="camLink">—</div></div>
+        <div class="metric wide" id="camModeM"><div class="k" data-t="cam.mode"></div><div class="v muted" id="camMode">—</div></div>
+        <div class="metric" id="camStateM" hidden><div class="k" data-t="cam.state"></div><div class="v muted" id="camState">—</div></div>
+        <div class="metric"><div class="k" data-t="cam.battery"></div><div class="v muted" id="camBattery">—</div></div>
+        <div class="metric"><div class="k" data-t="cam.remaining"></div><div class="v muted" id="camRemaining">—</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="status.controls"></div><div class="pill" id="rcPill" data-t="rc.data"></div></div>
+    <div class="controlSummary" id="ctlSummary"></div>
+  </div>
+  <!-- Connections: four rows, one per connection a pilot acts on; the details
+       on the Config tab. -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="status.bridge"></div></div>
+    <div class="body">
+      <div class="rows" id="bridgeKv"></div>
+      <div class="sub" data-t="status.bridge.ends"></div>
+    </div>
+  </div>
+</section>
+<!-- @end -->
+
+<!-- The Cameras tab. The list and the selected camera's fields save through the
+     bar; Remove acts at once, below the bar, confirmed on its own sheet. -->
+<section class="screen" id="cameras">
+  <!-- @only standalone -->
+  <div class="conds" id="camerasConds"></div>
+  <!-- @end -->
+  <!-- @only receiver -->
+  <div class="hint" id="camsOff" data-t="cams.off" hidden></div>
+  <!-- @end -->
+  <div class="card">
+    <div class="cardhead"><div><div class="cardtitle" data-t="cams.title"></div><div class="sub" data-t="cams.sub"></div></div><div class="pill" id="pairedPill">0</div></div>
+    <div class="camList" id="camList"></div>
+    <div style="padding:8px 14px 14px"><button class="btn primary full" id="pairBtn" data-t="cams.pair"></button></div>
+  </div>
+  <div class="card" id="camSettings" hidden>
+    <div class="cardhead"><div><div class="cardtitle" data-t="cams.settings"></div><div class="sub" id="selectedCamLabel"></div></div></div>
+    <div class="settings">
+      <div class="fieldrow">
+        <div><label class="fieldlabel" for="camNameInput" data-t="cams.name"></label><input class="textinput" id="camNameInput"></div>
+        <div><label class="fieldlabel" for="camTagInput" data-t="cams.osdName"></label><input class="textinput tag" id="camTagInput" maxlength="4" autocapitalize="characters"></div>
+      </div>
+      <div class="sub" id="tagHint"></div>
+      <details class="more"><summary data-t="cams.about"></summary><div class="inner">
+        <div class="sub" data-t="cams.about.priority"></div>
+        <div class="sub" data-t="cams.about.osd"></div>
+      </div></details>
+    </div>
+  </div>
+  <div class="savebar"><button class="btn primary full" id="saveCameras" data-t="form.save" disabled></button><div class="verdict" id="camVerdict"></div></div>
+  <button class="btn danger full" id="removeOpen" type="button" data-t="cams.remove" hidden></button>
+  <div class="verdict" id="removeVerdict"></div>
+</section>
+
+<!-- The Controls tab. The line saying what the controls operate first; then the
+     pilot modes, because they are global and every card below reads them; then
+     Record, Mode and Switch Camera. A card: type, channel, Identify, the axis
+     with its live marker and its sliders, one event line, one About row. -->
+<section class="screen" id="controls">
+  <!-- @only standalone -->
+  <div class="conds" id="controlsConds"></div>
+  <!-- @end -->
+  <!-- @only standalone -->
+  <!-- There is no toggle. One line says what the controls operate. -->
+  <div class="hint" id="ctlLine"></div>
+  <!-- @end -->
+  <!-- @only receiver -->
+  <div class="hint" data-t="ctl.lua"></div>
+  <!-- @end -->
+  <div class="card">
+    <div class="cardhead"><div><div class="cardtitle" data-t="ctl.modes"></div><div class="sub" data-t="ctl.modes.sub"></div></div></div>
+    <div class="body">
+      <div class="modeList" id="modeList"><label class="modeChip"><input type="checkbox" id="mode_0"><strong data-t="mode.video"></strong></label><label class="modeChip"><input type="checkbox" id="mode_1"><strong data-t="mode.photo"></strong></label><label class="modeChip"><input type="checkbox" id="mode_2"><strong data-t="mode.burst"></strong></label></div>
+      <div class="hint danger" id="modeGuard" data-t="ctl.modes.guard" hidden></div>
+      <div class="sub" id="modeHint"></div>
+    </div>
+  </div>
+  <div class="card" id="recCard">
+    <div class="cardhead"><div class="cardtitle" data-t="act.record"></div><!-- @only standalone --><div class="pill" id="recPill" data-t="ctl.unassigned"></div><!-- @end --></div>
+    <div class="body">
+      <!-- @only standalone -->
+      <div class="typeRow kindRow">
+        <div><label class="fieldlabel" for="recKind" data-t="ctl.kind"></label><select class="channel" id="recKind"></select></div>
+        <div><label class="fieldlabel" for="recAux" data-t="ctl.channel"></label><select class="channel" id="recAux"></select></div>
+      </div>
+      <div class="identRow"><button class="btn" id="recIdent" data-t="ident.btn"></button><div class="sub" id="recIdentHint"></div></div>
+      <div class="hint identPanel" id="recIdentPanel" hidden>
+        <strong id="recIdentState"></strong>
+        <div class="sub" id="recIdentNote"></div>
+        <div class="identBtns">
+          <button class="btn primary" id="recIdentUse" hidden></button>
+          <button class="btn" id="recIdentRetry" data-t="ident.retry" hidden></button>
+          <button class="btn" id="recIdentCancel" data-t="common.cancel"></button>
+        </div>
+      </div>
+      <!-- @end -->
+      <!-- @only receiver -->
+      <div class="typeRow kindRow">
+        <div><span class="fieldlabel" data-t="ctl.kind"></span><div class="channel static" id="recKindText"></div></div>
+        <div><span class="fieldlabel" data-t="ctl.channel"></span><div class="channel static" id="recAuxText"></div></div>
+      </div>
+      <!-- @end -->
+      <div class="axisWrap" id="recEditor">
+        <div class="axisTop"><span id="recRangeLabel" data-t="ctl.range.trigger"></span><strong id="recRangeText"></strong></div>
+        <div class="axis" id="recAxis">
+          <div class="axisTrack"></div><div class="zone" id="recRng"></div>
+          <div class="hyst" id="recH0"></div><div class="hyst" id="recH1"></div><div class="hyst" id="recH2"></div><div class="hyst" id="recH3"></div>
+          <input type="range" class="rangeInput" id="recStart" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeStart"><input type="range" class="rangeInput" id="recEnd" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeEnd">
+          <!-- @only standalone -->
+          <div class="liveMarker" id="recMark" hidden></div><div class="liveVal" id="recMarkL" hidden></div>
+          <!-- @end -->
+        </div>
+        <div class="axisTicks" id="recTicks"></div>
+        <!-- @only standalone -->
+        <div class="sub" id="recPinned" hidden></div>
+        <!-- @end -->
+        <input type="hidden" id="recMin"><input type="hidden" id="recMax">
+      </div>
+      <!-- @only standalone -->
+      <div class="liveLine"><span id="recLatchLbl" data-t="ctl.now"></span><span><span class="live-v" id="recLatch">—</span> <span class="sub" id="recLatchNote"></span></span></div>
+      <!-- @end -->
+      <details class="more"><summary><span data-t="ctl.about.record"></span></summary><div class="inner">
+        <div class="sub" id="recKindNote"></div>
+        <div class="sub" id="recHold"></div>
+      </div></details>
+    </div>
+  </div>
+  <div class="card" id="modCard">
+    <div class="cardhead"><div class="cardtitle" data-t="act.mode"></div><!-- @only standalone --><div class="pill" id="modPill" data-t="ctl.unassigned"></div><!-- @end --></div>
+    <div class="body">
+      <!-- @only standalone -->
+      <div class="typeRow kindRow">
+        <div><label class="fieldlabel" for="modKind" data-t="ctl.kind"></label><select class="channel" id="modKind"></select></div>
+        <div><label class="fieldlabel" for="modAux" data-t="ctl.channel"></label><select class="channel" id="modAux"></select></div>
+      </div>
+      <div class="identRow"><button class="btn" id="modIdent" data-t="ident.btn"></button><div class="sub" id="modIdentHint"></div></div>
+      <div class="hint identPanel" id="modIdentPanel" hidden>
+        <strong id="modIdentState"></strong>
+        <div class="sub" id="modIdentNote"></div>
+        <div class="identBtns">
+          <button class="btn primary" id="modIdentUse" hidden></button>
+          <button class="btn" id="modIdentRetry" data-t="ident.retry" hidden></button>
+          <button class="btn" id="modIdentCancel" data-t="common.cancel"></button>
+        </div>
+      </div>
+      <!-- @end -->
+      <!-- @only receiver -->
+      <div class="typeRow kindRow">
+        <div><span class="fieldlabel" data-t="ctl.kind"></span><div class="channel static" id="modKindText"></div></div>
+        <div><span class="fieldlabel" data-t="ctl.channel"></span><div class="channel static" id="modAuxText"></div></div>
+      </div>
+      <!-- @end -->
+      <div class="axisWrap" id="modEditor">
+        <div class="axisTop"><span id="modRangeLabel" data-t="ctl.range.trigger"></span><strong id="modRangeText"></strong></div>
+        <div class="axis" id="modAxis">
+          <div class="axisTrack"></div><div class="zone" id="modRng"></div>
+          <div class="hyst" id="modH0"></div><div class="hyst" id="modH1"></div><div class="hyst" id="modH2"></div><div class="hyst" id="modH3"></div>
+          <input type="range" class="rangeInput" id="modStart" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeStart"><input type="range" class="rangeInput" id="modEnd" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeEnd">
+          <!-- @only standalone -->
+          <div class="liveMarker" id="modMark" hidden></div><div class="liveVal" id="modMarkL" hidden></div>
+          <!-- @end -->
+        </div>
+        <div class="axisTicks" id="modTicks"></div>
+        <!-- @only standalone -->
+        <div class="sub" id="modPinned" hidden></div>
+        <!-- @end -->
+        <input type="hidden" id="modMin"><input type="hidden" id="modMax">
+      </div>
+      <!-- The Mode Selector editor. One of these on the page, not one per card,
+           and its ids are spelled out rather than prefixed: see
+           renderSelector() for why. -->
+      <div class="axisWrap" id="modSelEditor" hidden>
+        <div class="axisTop"><span id="modSelTitle" data-t="sel.title2"></span><strong id="modSelText"></strong></div>
+        <div class="axis" id="modSelAxis">
+          <div class="axisTrack"></div>
+          <div class="zone" id="modSelZ0"></div><div class="zone" id="modSelZ1"></div><div class="zone" id="modSelZ2"></div>
+          <div class="zoneLabel" id="modSelZ0L"></div><div class="zoneLabel" id="modSelZ1L"></div><div class="zoneLabel" id="modSelZ2L"></div>
+          <div class="hyst" id="modSelH0"></div><div class="hyst" id="modSelH1"></div><div class="hyst" id="modSelH2"></div><div class="hyst" id="modSelH3"></div>
+          <input type="range" class="rangeInput" id="modSelSlide" min="900" max="2100" step="1" data-t-aria-label="sel.slide"><input type="range" class="rangeInput" id="modSelSlide2" min="900" max="2100" step="1" data-t-aria-label="sel.slide2" hidden>
+          <!-- @only standalone -->
+          <div class="liveMarker" id="modSelMark" hidden></div><div class="liveVal" id="modSelMarkL" hidden></div>
+          <!-- @end -->
+        </div>
+        <div class="axisTicks" id="modSelTicks"></div>
+        <!-- @only standalone -->
+        <div class="sub" id="modSelPinned" hidden></div>
+        <!-- @end -->
+        <input type="hidden" id="modBoundary"><input type="hidden" id="modBoundary2">
+        <div id="modOrientWrap"><label class="fieldlabel" for="modOrient" data-t="sel.order"></label><select class="channel" id="modOrient"><option value="1"></option><option value="0"></option></select></div>
+        <div class="hint danger" id="modSelOut" hidden></div>
+        <div class="sub" id="modSelNote"></div>
+      </div>
+      <!-- @only standalone -->
+      <div class="liveLine"><span id="modLatchLbl" data-t="ctl.now"></span><span><span class="live-v" id="modLatch">—</span> <span class="sub" id="modLatchNote"></span></span></div>
+      <!-- @end -->
+      <details class="more"><summary><span data-t="ctl.about.mode"></span></summary><div class="inner">
+        <div class="sub" id="modKindNote"></div>
+        <div class="sub" data-t="ctl.mode.notNeeded"></div>
+      </div></details>
+    </div>
+  </div>
+  <!-- The third card, Switch Camera. It may only be a Trigger, so the type is
+       text, not a picker; the range editor appears once a channel is picked. -->
+  <div class="card" id="swcCard">
+    <div class="cardhead"><div class="cardtitle" data-t="act.switchCamera"></div><!-- @only standalone --><div class="pill" id="swcPill" data-t="ctl.unassigned"></div><!-- @end --></div>
+    <div class="body">
+      <!-- @only standalone -->
+      <div class="typeRow kindRow">
+        <div><span class="fieldlabel" data-t="ctl.kind"></span><div class="channel static" id="swcKindText" data-t="kind.trigger"></div></div>
+        <div><label class="fieldlabel" for="swcAux" data-t="ctl.channel"></label><select class="channel" id="swcAux"></select></div>
+      </div>
+      <div class="identRow"><button class="btn" id="swcIdent" data-t="ident.btn"></button><div class="sub" id="swcIdentHint"></div></div>
+      <div class="hint identPanel" id="swcIdentPanel" hidden>
+        <strong id="swcIdentState"></strong>
+        <div class="sub" id="swcIdentNote"></div>
+        <div class="identBtns">
+          <button class="btn primary" id="swcIdentUse" hidden></button>
+          <button class="btn" id="swcIdentRetry" data-t="ident.retry" hidden></button>
+          <button class="btn" id="swcIdentCancel" data-t="common.cancel"></button>
+        </div>
+      </div>
+      <!-- @end -->
+      <!-- @only receiver -->
+      <div class="typeRow kindRow">
+        <div><span class="fieldlabel" data-t="ctl.kind"></span><div class="channel static" id="swcKindText"></div></div>
+        <div><span class="fieldlabel" data-t="ctl.channel"></span><div class="channel static" id="swcAuxText"></div></div>
+      </div>
+      <!-- @end -->
+      <div class="axisWrap" id="swcEditor">
+        <div class="axisTop"><span id="swcRangeLabel" data-t="ctl.range.trigger"></span><strong id="swcRangeText"></strong></div>
+        <div class="axis" id="swcAxis">
+          <div class="axisTrack"></div><div class="zone" id="swcRng"></div>
+          <div class="hyst" id="swcH0"></div><div class="hyst" id="swcH1"></div><div class="hyst" id="swcH2"></div><div class="hyst" id="swcH3"></div>
+          <input type="range" class="rangeInput" id="swcStart" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeStart"><input type="range" class="rangeInput" id="swcEnd" min="900" max="2100" step="1" data-t-aria-label="ctl.rangeEnd">
+          <!-- @only standalone -->
+          <div class="liveMarker" id="swcMark" hidden></div><div class="liveVal" id="swcMarkL" hidden></div>
+          <!-- @end -->
+        </div>
+        <div class="axisTicks" id="swcTicks"></div>
+        <!-- @only standalone -->
+        <div class="sub" id="swcPinned" hidden></div>
+        <!-- @end -->
+        <input type="hidden" id="swcMin"><input type="hidden" id="swcMax">
+      </div>
+      <!-- @only standalone -->
+      <div class="liveLine"><span id="swcLatchLbl" data-t="ctl.now"></span><span><span class="live-v" id="swcLatch">—</span> <span class="sub" id="swcLatchNote"></span></span></div>
+      <!-- @end -->
+      <div class="sub" data-t="ctl.swc.optional"></div>
+      <details class="more"><summary><span data-t="ctl.about.switchCamera"></span></summary><div class="inner">
+        <div class="sub" id="swcKindNote"></div>
+        <div class="sub" data-t="ctl.swc.hold"></div>
+      </div></details>
+    </div>
+  </div>
+  <!-- @only receiver -->
+  <div id="overlapHints" hidden></div>
+  <!-- @end -->
+  <div class="savebar"><button class="btn primary full" id="save" data-t="form.save" disabled></button><div class="verdict" id="verdict"></div></div>
+</section>
+
+<!-- The Config tab. Two groups: Settings above the bar, saved by it; Device
+     below it, each card a button or a reading. Camera Control first: it is the
+     master switch, and the turned-off condition already points here. -->
+<section class="screen" id="config">
+  <!-- @only standalone -->
+  <div class="conds" id="configConds"></div>
+  <!-- @end -->
+  <div class="sectionlabel group" data-t="cfg.settings"></div>
+  <!-- @only standalone -->
+  <!-- Saved here, in force at the next start-up, in flight and in Setup. -->
+  <div class="card" id="bridgeCard">
+    <div class="cardhead"><div class="cardtitle" data-t="cfg.bridge"></div><div class="pill ok" id="brPill" data-t="cfg.bridge.enabled"></div></div>
+    <div class="body">
+      <div class="choice">
+        <div><strong data-t="cfg.bridge.switch"></strong><div class="sub" data-t="cfg.bridge.switch.sub"></div></div>
+        <button class="switch on" id="brSwitch" type="button" role="switch" aria-checked="true" data-t-aria-label="cfg.bridge.switch"></button>
+      </div>
+      <!-- Lazy camera start (a camera found asleep is left asleep until a
+           Record press): off by default; unavailable while the bridge is
+           off. -->
+      <div class="choice">
+        <div><strong data-t="cfg.lazy"></strong><div class="sub" data-t="cfg.lazy.sub"></div></div>
+        <button class="switch" id="lazySwitch" type="button" role="switch" aria-checked="false" data-t-aria-label="cfg.lazy"></button>
+      </div>
+      <div class="row"><div class="label" data-t="cfg.applies"></div><div class="value" id="brWhen" data-t="cfg.nextStart"></div></div>
+    </div>
+  </div>
+  <!-- The OSD card: the send preference, on by default, is saved here and in
+       force at once. The preview is the bridge's own two strings, not a picture
+       of the goggles; the one line says where the FC puts them. -->
+  <div class="card" id="osdCard">
+    <div class="cardhead"><div class="cardtitle" data-t="cfg.osd"></div><div class="pill ok" id="osdPill" data-t="cfg.osd.sending"></div></div>
+    <div class="body">
+      <div class="choice"><div><strong data-t="cfg.osd.send"></strong></div><button class="switch on" id="osdSwitch" type="button" role="switch" aria-checked="true" data-t-aria-label="cfg.osd.send"></button></div>
+      <div class="choice"><div><strong data-t="cfg.osd.status"></strong><div class="sub" data-t="cfg.osd.status.sub"></div></div><div class="sub mono" id="osdEl1Label"></div></div>
+      <div class="choice"><div><strong data-t="cfg.osd.media"></strong><div class="sub" data-t="cfg.osd.media.sub"></div></div><div class="sub mono" id="osdEl2Label"></div></div>
+      <div class="osdpreview"><div class="osdline"><span class="n">1</span><span id="osdPrev1"></span></div><div class="osdline"><span class="n">2</span><span id="osdPrev2"></span></div></div>
+      <div class="sub" id="osdHint"></div>
+    </div>
+  </div>
+  <!-- Saved here, applied at the next Setup entry; this network keeps its name.
+       The card shows the bridge's address as well. -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="cfg.net"></div><div class="pill" data-t="cfg.net.open"></div></div>
+    <div class="body">
+      <div><label class="fieldlabel" for="ssidInput" data-t="cfg.net.name"></label><input class="textinput" id="ssidInput" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="row"><div class="label" data-t="cfg.net.address"></div><div class="value mono" id="netAddr"></div></div>
+      <div class="row"><div class="label" data-t="cfg.applies"></div><div class="value" id="netWhen" data-t="cfg.net.next"></div></div>
+    </div>
+  </div>
+  <!-- @end -->
+  <!-- @only receiver -->
+  <!-- The one setting the receiver's page saves. The camera function's own switch and the
+       OSD are set in the Lua script; the network is ExpressLRS's. -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="cfg.wake"></div></div>
+    <div class="body">
+      <div class="choice">
+        <div><strong data-t="cfg.lazy"></strong><div class="sub" data-t="cfg.lazy.sub"></div></div>
+        <button class="switch" id="lazySwitch" type="button" role="switch" aria-checked="false" data-t-aria-label="cfg.lazy"></button>
+      </div>
+      <div class="row"><div class="label" data-t="cfg.applies"></div><div class="value" id="lazyWhen" data-t="cfg.nextStart"></div></div>
+    </div>
+  </div>
+  <!-- @end -->
+  <div class="savebar"><button class="btn primary full" id="saveConfig" data-t="form.save" disabled></button><div class="verdict" id="cfgVerdict"></div></div>
+  <div class="sectionlabel group" data-t="cfg.device"></div>
+  <!-- @only standalone -->
+  <!-- What the bridge has observed of the FC and nothing it has not. -->
+  <div class="card" id="fcCard">
+    <div class="cardhead"><div class="cardtitle" data-t="fc.title"></div><div class="pill" id="fcPill">—</div></div>
+    <div class="body"><div class="rows" id="fcKv"></div></div>
+  </div>
+  <!-- The firmware update: the running firmware, the upload, and its three
+       outcomes. -->
+  <div class="card" id="fwCard">
+    <div class="cardhead"><div class="cardtitle" data-t="fw.title"></div><div class="pill" id="fwPill" data-t="fw.pill.idle"></div></div>
+    <div class="body" id="fwBody"></div>
+    <input type="file" id="fwFile" hidden>
+  </div>
+  <!-- Factory Reset: the one reset, last on the tab. The card and its sheet say
+       the bridge takes a new identity toward cameras, which the reset writes
+       last. -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="reset.title"></div><div class="pill ok" id="factoryPill" data-t="reset.restarting" hidden></div></div>
+    <div class="body">
+      <button class="btn danger full" id="factoryOpen" type="button" data-t="reset.open"></button>
+      <div class="sub" id="factoryHint" data-t="reset.hint"></div>
+      <div class="row" id="factoryRow" hidden><div class="label" data-t="reset.restarting"></div><div class="value oktext" data-t="reset.asNew"></div></div>
+      <div class="sub" id="factoryGone" data-t="reset.gone" hidden></div>
+      <div class="verdict" id="factoryVerdict"></div>
+    </div>
+  </div>
+  <!-- @end -->
+  <!-- @only receiver -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="fw.title"></div></div>
+    <div class="body">
+      <div class="row"><div class="label" data-t="fw.running"></div><div class="value" id="swRunning"></div></div>
+      <div class="sub" data-t="sw.elrs"></div>
+      <button class="linkbtn" id="aboutOpen" type="button" data-t="fw.about"></button>
+    </div>
+  </div>
+  <!-- triklet's own reset. It erases what triklet stores and nothing of ExpressLRS's, and
+       the restart is ExpressLRS's. -->
+  <div class="card">
+    <div class="cardhead"><div class="cardtitle" data-t="rxreset.title"></div><div class="pill ok" id="factoryPill" data-t="reset.restarting" hidden></div></div>
+    <div class="body">
+      <button class="btn danger full" id="factoryOpen" type="button" data-t="rxreset.open"></button>
+      <div class="sub" id="factoryHint" data-t="rxreset.hint"></div>
+      <div class="row" id="factoryRow" hidden><div class="label" data-t="reset.restarting"></div><div class="value oktext" data-t="rxreset.asNew"></div></div>
+      <div class="sub" id="factoryGone" data-t="rxreset.gone" hidden></div>
+      <div class="verdict" id="factoryVerdict"></div>
+    </div>
+  </div>
+  <!-- @end -->
+</section>
+<!-- @only receiver -->
+<!-- ExpressLRS's own page, in a frame that holds no address until its tab is opened:
+     frameTab(). The line above it stands whatever the frame shows. -->
+<section class="screen" id="elrs">
+  <div class="hint warn" data-t="elrs.stock"></div>
+  <iframe class="elrsFrame" id="elrsFrame" data-t-title="tab.elrs"></iframe>
+</section>
+<!-- @end -->
+</main>
+
+<div class="modal" id="pairModal"><div class="sheet">
+  <div class="sheetTitle" data-t="pair.title"></div>
+  <div class="row" style="margin-bottom:6px"><div class="sub" id="scanStatus" data-t="pair.scanning"></div><div class="sub mono" id="scanClock"></div></div>
+  <div class="progress"><div id="scanBar"></div></div>
+  <div class="sub" style="margin:8px 0 4px" data-t="pair.note"></div>
+  <div id="candidates"></div>
+  <div class="hint" id="pairOutcome" hidden></div>
+  <button class="btn primary full" style="margin-top:12px" id="scanAgain" type="button" data-t="pair.again" hidden></button>
+  <button class="btn full" style="margin-top:8px" id="closePair" data-t="common.cancel"></button>
+</div></div>
+
+<!-- Removal destroys the stored association, so it is confirmed first, on the page's own
+     sheet rather than the browser's box. -->
+<div class="modal" id="removeModal"><div class="sheet">
+  <div class="sheetTitle" data-t="remove.title"></div>
+  <div class="sub" style="margin-bottom:8px" id="removeText"></div>
+  <div class="sub" style="margin:4px 0 12px" data-t="remove.note"></div>
+  <div class="typeRow"><button class="btn danger" id="removeApply" type="button" data-t="remove.title"></button><button class="btn" id="removeClose" type="button" data-t="common.cancel"></button></div>
+</div></div>
+
+<!-- @only standalone -->
+<!-- Unsaved edits may be lost, and the interface says so before the upload starts. -->
+<div class="modal" id="unsavedModal"><div class="sheet">
+  <div class="sheetTitle" data-t="unsaved.title"></div>
+  <div class="sub" style="margin:4px 0 12px" data-t="unsaved.note"></div>
+  <div class="typeRow"><button class="btn" id="unsavedApply" type="button" data-t="unsaved.apply"></button><button class="btn primary" id="unsavedClose" type="button" data-t="unsaved.back"></button></div>
+</div></div>
+<!-- @end -->
+
+<!-- @only standalone -->
+<!-- What is erased, what is not, and that the bridge restarts. -->
+<div class="modal" id="factoryModal"><div class="sheet">
+  <div class="sheetTitle" data-t="reset.title"></div>
+  <div class="sub" style="margin-bottom:8px" data-t="reset.warn"></div>
+  <div class="sectionlabel" data-t="reset.erased"></div>
+  <div class="sub" style="margin:4px 0 8px" data-h="reset.erased.text"></div>
+  <div class="sectionlabel" data-t="reset.kept"></div>
+  <div class="sub" style="margin:4px 0 8px" data-t="reset.kept.text"></div>
+  <div class="sectionlabel" data-t="reset.then"></div>
+  <div class="sub" style="margin:4px 0 8px" data-t="reset.then.text"></div>
+  <div class="typeRow"><button class="btn danger" id="factoryApply" type="button" data-t="reset.title"></button><button class="btn" id="factoryClose" type="button" data-t="common.cancel"></button></div>
+</div></div>
+<!-- @end -->
+<!-- @only receiver -->
+<div class="modal" id="factoryModal"><div class="sheet">
+  <div class="sheetTitle" data-t="rxreset.title"></div>
+  <div class="sub" style="margin-bottom:8px" data-t="rxreset.warn"></div>
+  <div class="sectionlabel" data-t="reset.erased"></div>
+  <div class="sub" style="margin:4px 0 8px" data-h="rxreset.erased.text"></div>
+  <div class="sectionlabel" data-t="reset.kept"></div>
+  <div class="sub" style="margin:4px 0 8px" data-t="rxreset.kept.text"></div>
+  <div class="sectionlabel" data-t="reset.then"></div>
+  <div class="sub" style="margin:4px 0 8px" data-t="rxreset.then.text"></div>
+  <div class="typeRow"><button class="btn danger" id="factoryApply" type="button" data-t="rxreset.title"></button><button class="btn" id="factoryClose" type="button" data-t="common.cancel"></button></div>
+</div></div>
+<!-- @end -->
+
+<!-- The firmware's legal notices, served by the bridge. Nothing here comes
+     from the internet: the licence text is the image's own (/licence). -->
+<div class="modal" id="aboutModal"><div class="sheet">
+  <div class="sheetTitle" data-t="about.title"></div>
+  <div class="sectionlabel" data-t="about.build"></div>
+  <div class="aboutList" id="aboutBuild"></div>
+  <div class="sectionlabel" data-t="about.licence"></div>
+  <div class="sub" style="margin:4px 0 8px" data-h="about.licence.text"></div>
+  <button class="linkbtn" id="aboutLicBtn" type="button" data-t="about.licence.show"></button>
+  <div class="licText mono" id="aboutLic" hidden></div>
+  <div class="sectionlabel" data-t="about.source"></div>
+  <div class="sub" style="margin:4px 0 8px"><span data-t="about.source.text"></span><div style="height:6px"></div><span class="mono" style="color:var(--text)">https://github.com/triklet/triklet</span></div>
+  <div class="sectionlabel" data-t="about.included"></div>
+  <div class="aboutList">
+    <!-- @only standalone -->
+    <div class="row"><div class="label">NimBLE-Arduino 2.5.1</div><div class="value">Apache-2.0</div></div>
+    <!-- @end -->
+    <!-- @only receiver -->
+    <div class="row"><div class="label">NimBLE-Arduino 2.5.1</div><div class="value">Apache-2.0</div></div>
+    <!-- @end -->
+    <div class="row"><div class="label">AsyncTCP 3.4.8</div><div class="value">LGPL-3.0</div></div>
+    <div class="row"><div class="label">ESPAsyncWebServer 3.8.1</div><div class="value">LGPL-3.0</div></div>
+    <div class="row"><div class="label" data-t="about.lib.arduino"></div><div class="value">LGPL-2.1-or-later</div></div>
+    <div class="row"><div class="label">ESP-IDF</div><div class="value">Apache-2.0</div></div>
+    <!-- @only standalone -->
+    <div class="row" id="aboutElrsRow"><div class="label" data-t="about.lib.elrs"></div><div class="value">GPL-3.0</div></div>
+    <!-- @end -->
+    <!-- @only receiver -->
+    <div class="row"><div class="label">ExpressLRS 4.1.0</div><div class="value">GPL-3.0</div></div>
+    <!-- @end -->
+  </div>
+  <div class="sectionlabel" data-t="about.name"></div>
+  <div class="sub" style="margin:4px 0 8px" data-t="about.name.text"></div>
+  <button class="btn full" id="aboutClose" type="button" data-t="common.close"></button>
+</div></div>
+</div>
+<script>
+(function(){
+'use strict';
+var S=null;
+/* Each tab's unsaved-edit mark, set by its first edit and cleared by its save;
+   `saving` names the tab whose save is in flight. */
+var unsaved={controls:false,cameras:false,config:false}, saving=null;
+function anyUnsaved(){ return Object.keys(unsaved).some(function(k){return unsaved[k]}); }
+var $=function(id){return document.getElementById(id)};
+function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn)}
+/* innerHTML is written only when the text changes: the snapshot arrives five times a second,
+   and an element replaced under a finger loses the press. */
+var htmlOf={};
+function setHtml(id,h){ if(htmlOf[id]!==h){htmlOf[id]=h;$(id).innerHTML=h;} }
+/* Leaf text likewise: the node is replaced even when the text is equal. */
+function txt(id,s){ var e=$(id); if(e.textContent!==s) e.textContent=s; }
+/* Text a request leaves on screen is kept as a dictionary key, or as a function when it quotes
+   the reply, and worded when drawn, so a language switch words it again. */
+function say(x){ return typeof x==='function'?x():x?tr(x):''; }
+function verdict(t,c,id){var v=$(id||'verdict');v.note=t;v.textContent=say(t);v.className='verdict'+(c?' '+c:'');}
+/* A tab shows the verdict of its last action only: every edit, selection, Save and sheet opened
+   on a tab clears all of its verdicts, so one action's verdict never stands beside another's. */
+function fresh(tab){each('#'+tab+' .verdict',function(v){verdict('','',v.id);});}
+/* A select's options again, keeping the reader's pick where it is still offered. */
+function refill(id,h){ if(htmlOf[id]===h) return; var e=$(id), v=e.value; setHtml(id,h); e.value=v; if(e.selectedIndex<0) e.selectedIndex=0; }
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ---- the page's words. Every string it shows is the active language's, looked up by key in
+   web/lang/<lang>.json, which gen_web.py compiles in as LANGS; its --check refuses a key one
+   language lacks. A value that is an object is a plural, picked by the count `n`; a number
+   filled into a {placeholder} is written the language's way, in Western digits. ---- */
+var LANGS=__LANGS__, lang, L, plural, number;
+/* A browser's language tag to a shipped dictionary, or null: the tag itself, then Chinese by
+   script (Traditional where the tag names it or a region that writes it, which no dictionary
+   serves yet), then the language alone. */
+function langOf(t){
+  t=String(t||'');
+  if(LANGS[t]) return t;
+  var l=t.toLowerCase(), p=l.split('-');
+  if(p[0]!=='zh') return LANGS[p[0]]?p[0]:null;
+  if(/-(hant|tw|hk|mo)(-|$)/.test(l)) return null;
+  return LANGS['zh-Hans']?'zh-Hans':null;
+}
+/* The page's choice, kept in this browser only, then the browser's own order, then English.
+   The bridge stores none: the language is the reader's, not the device's. */
+function pickLang(){
+  var want=[];
+  try{ want.push(localStorage.getItem('cbLang')); }catch(e){}
+  want=want.concat(navigator.languages||[navigator.language]);
+  for(var i=0;i<want.length;i++){ var c=langOf(want[i]); if(c) return c; }
+  return 'en';
+}
+function setLang(c){
+  lang=c; L=LANGS[c];
+  document.documentElement.lang=c;
+  plural=window.Intl&&Intl.PluralRules?new Intl.PluralRules(c):{select:function(){return 'other'}};
+  number=window.Intl?new Intl.NumberFormat(c+'-u-nu-latn',{useGrouping:false}):{format:String};
+}
+setLang(pickLang());
+function num(n){ return number.format(n); }
+function tr(k,a){
+  var s=L[k];
+  if(s===undefined) return k;
+  if(typeof s==='object') s=s[plural.select(a.n)]||s.other;
+  return a?s.replace(/\{(\w+)\}/g,function(m,n){var v=a[n];return typeof v==='number'?num(v):v;}):s;
+}
+/* The word a table holds for k, or d when it holds none. */
+function trOf(t,k,d){ return t[k]?tr(t[k]):d; }
+/* The markup's own words: data-t is text, data-h a string that carries markup, and
+   data-t-<attribute> that attribute. Run again when the reader picks another language. */
+function words(){
+  each('[data-t]',function(e){e.textContent=tr(e.getAttribute('data-t'))});
+  each('[data-h]',function(e){e.innerHTML=tr(e.getAttribute('data-h'))});
+  ['title','aria-label'].forEach(function(at){each('[data-t-'+at+']',function(e){e.setAttribute(at,tr(e.getAttribute('data-t-'+at)))})});
+  /* The two whose first words carry a figure. */
+  txt('scanClock',tr('pair.clock',{n:0}));
+  /* @only standalone */
+  osdLabels(tr('cfg.osd.slot'));
+  /* @end */
+  each('.verdict',function(e){e.textContent=say(e.note)});
+  /* @only standalone */
+  fillAux();
+  /* @end */
+}
+/* @only standalone */
+function osdLabels(el){ [1,2].forEach(function(n){txt('osdEl'+n+'Label',tr('cfg.osd.element',{el:el,n:n}))}); }
+/* @end */
+/* The picker names each language in its own words, and moves the page at once: the markup
+   again, then every card from the last snapshot. Nothing typed is lost; edits live in the
+   page's state, not in the text. */
+(function(){
+  var p=$('langPick');
+  p.innerHTML=Object.keys(LANGS).map(function(c){return '<option value="'+c+'">'+esc(LANGS[c]['lang.name'])+'</option>'}).join('');
+  p.value=lang;
+  p.addEventListener('change',function(){
+    try{ localStorage.setItem('cbLang',p.value); }catch(e){}
+    setLang(p.value); rowsKey=null; words();
+    if(S) apply(S);
+  });
+})();
+
+/* ---- tabs ---- */
+/* @only receiver */
+/* ExpressLRS's own page is a second page served by the same receiver, so it is loaded only
+   while its tab is open and this page's traffic stops for as long: the stream is closed and
+   the watch stopped before the frame is given its address, and leaving the tab empties the
+   frame, which ends that page's timers, before the stream is opened again. */
+var elrsOpen=false;
+function frameTab(on){
+  if(on===elrsOpen) return;
+  elrsOpen=on;
+  document.querySelector('.page').classList.toggle('wide',on);
+  if(on){ streamOff(); $('elrsFrame').src='/index.html'; }
+  else{ $('elrsFrame').src='about:blank'; streamOn(); }
+}
+/* @end */
+function showTab(name){
+  if(!$(name)||!$(name).classList.contains('screen')) return;
+  each('.tabbtn',function(x){x.classList.toggle('active',x.getAttribute('data-tab')===name)});
+  each('.screen',function(x){x.classList.toggle('active',x.id===name)});
+  if(history.replaceState) history.replaceState(null,'','#'+name);
+  /* @only receiver */
+  frameTab(name==='elrs');
+  /* @end */
+}
+each('.tabbtn',function(b){ b.addEventListener('click',function(){ showTab(b.getAttribute('data-tab')); }); });
+/* The address names the open tab, so a reload keeps its place and a link can name one. */
+if(location.hash.length>1) showTab(location.hash.slice(1));
+/* @only receiver */
+/* No tab is open in the markup: Cameras is the first, unless the address named another. */
+if(!document.querySelector('.screen.active')) showTab('cameras');
+/* @end */
+function renderTabs(){ each('.tabbtn',function(b){ b.classList.toggle('dirty',!!unsaved[b.getAttribute('data-tab')]); }); }
+
+/* @only standalone */
+/* ---- the words for the diagnostic conditions (shown where relevant, only
+   while present) ---- */
+var COND={
+  FcNeverDetected:      {t:'cond.FcNeverDetected',      f:'cond.FcNeverDetected.fix', tabs:['status','config']},
+  FcStoppedAnswering:   {t:'cond.FcStoppedAnswering',   f:'cond.FcStoppedAnswering.fix', tabs:['status','config']},
+  FcUnsupportedVariant: {t:'cond.FcUnsupportedVariant', fx:function(){return tr('cond.FcUnsupportedVariant.fix',{families:esc(S.fcSupported.join(tr('list.or')))});}, tabs:['status','config']},
+  /* The detected firmware and version, and the version it needs (a floor
+     only: no release is too new). */
+  FcUnsupportedVersion: {t:'cond.FcUnsupportedVersion', fx:function(){return tr('cond.FcUnsupportedVersion.fix',{variant:esc(S.fc.variant),version:esc(S.fc.version),min:esc(S.fc.minVersion)});}, tabs:['status','config']},
+  OsdUnavailable:       {t:'cond.OsdUnavailable',       f:'cond.OsdUnavailable.fix', tabs:['status']},
+  NoRcData:             {t:'rc.none',                   fx:function(){return noRcReason(S);}, tabs:['status','controls']},
+  NoCameraDetectable:   {t:'cond.NoCameraDetectable',   f:'cond.NoCameraDetectable.fix', tabs:['status','cameras']},
+  ActiveCameraOffline:  {t:'cond.ActiveCameraOffline',  f:'cond.ActiveCameraOffline.fix', tabs:['status','cameras']},
+  CameraModelUnsupported:{t:'cond.CameraModelUnsupported', f:'cond.CameraModelUnsupported.fix', tabs:['status','cameras']},
+  PairingIntegrity:     {t:'cond.PairingIntegrity',     f:'cond.PairingIntegrity.fix', tabs:['status','cameras']},
+  /* 14.13: a reset keeps the pairings, unless they were lost too (that has its own note). */
+  ConfigReset:          {t:'cond.ConfigReset',          fx:function(){return tr(S.conditions.some(function(o){return o.c==='PairingLost';})?'cond.ConfigReset.fixUnpaired':'cond.ConfigReset.fix');}, tabs:['status','controls']},
+  PairingLost:          {t:'cond.PairingLost',          f:'cond.PairingLost.fix', tabs:['status']},
+  StorageDegraded:      {t:'cond.StorageDegraded',      f:'cond.StorageDegraded.fix', tabs:['status']},
+  SetupServiceFailed:   {t:'cond.SetupServiceFailed',   f:'cond.SetupServiceFailed.fix', tabs:['status']},
+  InternalFault:        {t:'cond.InternalFault',        f:'cond.InternalFault.fix', tabs:['status']},
+  /* The camera bridge turned off: the user's own choice, reported so a bridge
+     that does nothing says why. */
+  CameraFunctionOff:    {t:'cond.CameraFunctionOff',    f:'cond.CameraFunctionOff.fix', tabs:['status','cameras','config']}
+};
+var STATE_CLASS={Failed:'danger',Unknown:'danger'};   /* every other state is a warning */
+/* StorageDegraded's detail: bit 0 the configuration, bit 1 the paired set. */
+var STORE_COPY={1:'cond.StorageDegraded.config',2:'cond.StorageDegraded.paired',3:'cond.StorageDegraded.both'};
+var OFFLINE_DETAIL={1:'cond.ActiveCameraOffline.connecting',6:'cond.ActiveCameraOffline.stale',7:'cond.ActiveCameraOffline.lost'};
+
+function noRcReason(s){
+  return tr(s.fc.state==='Supported'?'rc.none.fc':'rc.none.noFc');
+}
+function renderConds(host,tab){
+  var h='';
+  S.conditions.forEach(function(c){
+    var w=COND[c.c]||{t:c.c,tabs:['status']};
+    if(w.tabs.indexOf(tab)<0) return;
+    /* No camera paired: an empty set is not a fault, and says what to do
+       instead. */
+    if(c.c==='NoCameraDetectable'&&c.state==='Unconfigured') w={t:'cond.Unpaired',f:'cond.Unpaired.fix'};
+    var fix=w.fx?w.fx(c):w.f?tr(w.f):'';
+    /* The bridge turned back on and saved still waits for a start-up. */
+    if(c.c==='CameraFunctionOff'&&S.cameraFunction.on) fix=tr('cond.CameraFunctionOff.fixOn');
+    var detail=c.c==='StorageDegraded'?trOf(STORE_COPY,c.detail&3,'')
+      :c.c==='PairingIntegrity'||c.c==='CameraModelUnsupported'?esc(slotName(c.detail))
+      :c.c==='ActiveCameraOffline'?trOf(OFFLINE_DETAIL,c.detail,''):'';
+    /* The bridge turned off on purpose is not a warning, and is not dressed as
+       one. */
+    var cls=c.c==='CameraFunctionOff'?'':(STATE_CLASS[c.state]||'warn');
+    var head='<strong>'+tr(detail?'cond.headDetail':'cond.head',{title:tr(w.t),detail:detail})+'</strong>';
+    h+='<div class="hint '+cls+'">'+(fix?tr('sentences',{a:head,b:fix}):head)+'</div>';
+  });
+  setHtml(host,h);
+}
+/* @end */
+
+/* ---- header summary ---- */
+var HDR={Setup:['hdr.setup',''],CheckWarnings:['hdr.checkWarnings','warn'],FcProblem:['hdr.fcProblem','danger']};
+function renderHeader(){
+  var h=HDR[S.header]||['hdr.setup',''];
+  txt('hdr',tr(h[0])); $('hdrDot').className='dot '+h[1];
+}
+
+/* One switch-drawing rule for the page's switches. */
+function drawSwitch(id,on,disabled){var sw=$(id),v=on?'true':'false';sw.classList.toggle('on',!!on);if(sw.getAttribute('aria-checked')!==v) sw.setAttribute('aria-checked',v);sw.disabled=!!disabled;}
+
+/* @only standalone */
+/* The controls always operate the active camera, by the SAVED
+   configuration; the line says which camera, that none is active, or that an unsaved edit
+   is not followed yet. With no camera nothing is sent, so that reading comes first. The
+   edits live only in this page, and the bridge needs nothing from it. */
+function renderCtlLine(){
+  if(!S) return;
+  var a=S.cameras.active;
+  txt('ctlLine',!a?tr('ctl.line.noCam'):unsaved.controls?tr('ctl.line.unsaved'):tr('ctl.line.operates',{name:camName(a)}));
+  $('ctlLine').className='hint'+(a&&unsaved.controls?' warn':'');
+}
+/* @end */
+
+/* ---- Status ---- */
+/* @only standalone */
+/* The summary names the channel and the kind and no figures; the Controls tab has them. */
+function ctlText(c){
+  if(!c.aux) return tr('ctl.sum.none');
+  return tr('ctl.sum.map',{aux:c.aux,kind:kindWord(c.kind)});
+}
+/* @end */
+/* A control the setup has no use for is not drawn, on Status or on Controls, while it
+   holds no channel: Mode with one pilot mode enabled, Switch Camera with fewer than two
+   cameras paired. `modes` and `aux` are the stored ones on Status and the form's on Controls. */
+function notNeeded(key,modes,aux){
+  if(aux) return false;
+  if(key==='mode') return modesOn(modes).length<2;
+  if(key==='switchCamera') return S.cameras.paired<2;
+  return false;
+}
+/* @only standalone */
+/* The live monitor's row for one action, or null where the action has no live
+   control — unassigned, or a kind the action may not take. */
+function monOf(key){ return (S.monitor&&S.monitor[key])||null; }
+/* The live state of one control. Every condition is READ from the row the
+   evaluator filled; this function chooses the words and decides
+   nothing about when they hold. It returns the words and the tone together: {t, tone}, the
+   tone '' (idle), 'on' (inside, or a Selector's region) or 'none' (NO RC DATA). In the
+   pilot's words: a Switch is ON or OFF, a Trigger PRESSED or RELEASED, a Selector the
+   mode its region selects. */
+function ctlState(m,stored){
+  if(!m) return {t:tr('ctl.unassigned'),tone:''};
+  if(!S.rc.current) return {t:tr('rc.none'),tone:'none'};
+  if(!m.baselined) return {t:tr('ctl.state.waiting'),tone:''};
+  /* A Selector is never out of anything: the kind picks the words, the reading stays the
+     evaluator's. `stored` is the document's control, never the editor's. */
+  if(stored.kind==='Selector'){
+    var mode=selLayout(S.controls.modes,stored.cycleLow)[m.region];
+    return {t:mode?modeWord(mode).toLocaleUpperCase(lang):'—',tone:'on'};
+  }
+  var on=!!m.active;
+  return {t:tr(stored.kind==='Switch'?(on?'ctl.state.on':'ctl.state.off'):(on?'ctl.state.pressed':'ctl.state.released')),tone:on?'on':''};
+}
+/* The latch line's colour and the pill's follow the tone, so the card's readings of one state
+   cannot drift. */
+var LATCH_CLASS={on:' latched',none:' stale'};
+var PILL_CLASS={on:' ok',none:' danger'};
+/* NO RC DATA is never shown inert, and its two reasons, no FC answering and
+   the FC reporting no current receiver data, are the two the snapshot can tell
+   apart. */
+function rcWhy(){ return tr(S.fc.state==='Supported'?'rc.why.fc':'rc.why.noFc'); }
+/* The live monitor's press the control generated, as what was sent: delivered,
+   `sent: <command>`; not delivered (no active camera, or Identify running), `would send:
+   <command>`; Switch Camera, the bridge's own action and no camera command, `camera switch
+   triggered` and `would switch camera`, never that the camera changed. Read from the
+   EVENT's own `sent` (a press taken in the pass an Identify started was not delivered). Never
+   what the camera did; that is its own report. How long it stays on screen is decided HERE,
+   from the age the snapshot carries. */
+var PRESS_SHOW_MS=1200, pressTimer=0;
+/* The event's age now: what the snapshot carried, plus the time since it arrived. A bridge
+   whose document has not otherwise changed sends no frame to say a second has passed. */
+function pressAge(m){ return m.event.ageMs+(Date.now()-heardAt); }
+/* Record's action in the active camera's REPORTED mode: a Switch's entry is
+   Capture Start and its exit Capture Stop, which in Photo and Burst is no camera operation, so
+   that exit says nothing; a Trigger's press starts or stops by what the camera reports. Where
+   the mode is not known, or the camera is not connected, the action is just Record. */
+function recordAct(kind){
+  var a=S.cameras.active, m=a&&!camHidden(a)?a.mode:null;
+  if(MODES.indexOf(m)<0) return 'record';
+  if(kind==='Leave') return m==='Video'?'stop':null;
+  if(m==='Photo') return 'photo';
+  if(m==='Burst') return 'burst';
+  return kind==='Press'&&a.state==='Rec'?'stop':'start';
+}
+var NON_RECORD={mode:'next',switchCamera:'switch'};
+/* The words are chosen once per event: the camera's report moves under a press it answers (a
+   start becomes REC), and the line must keep saying what was sent. An event is the same one
+   while its birth, the arrival less its age, holds still within a frame's jitter. */
+var evMemo={};
+function wouldText(key,m){
+  if(!m||!m.event||pressAge(m)>PRESS_SHOW_MS) return '';
+  var e=m.event, born=heardAt-e.ageMs, w=evMemo[key];
+  if(!w||w.kind!==e.kind||Math.abs(w.born-born)>250){
+    var act=e.kind==='Region'?'region':key==='record'?recordAct(e.kind):NON_RECORD[key]||null;
+    w=evMemo[key]={kind:e.kind,born:born,act:act,mode:e.region};
+  }
+  if(!w.act) return '';
+  return tr(EV_WORDS[w.act][e.sent===true?1:0],{mode:modeWord(w.mode)});
+}
+/* Each action's words, not sent and sent. */
+var EV_WORDS={record:['ev.would.record','ev.sent.record'],start:['ev.would.start','ev.sent.start'],stop:['ev.would.stop','ev.sent.stop'],
+  photo:['ev.would.photo','ev.sent.photo'],burst:['ev.would.burst','ev.sent.burst'],next:['ev.would.next','ev.sent.next'],
+  'switch':['ev.would.switch','ev.sent.switch'],region:['ev.would.region','ev.sent.region']};
+/* ---- Status: the Active Camera card. The OFFLINE collapse is the OSD's rule;
+   the Link row stays outside it, being the bridge's own answer about the
+   connection. ---- */
+var OFFLINE_WHY={Connecting:'link.why.connecting',CamStale:'link.why.stale',CamLost:'link.why.lost'};
+function set(id,text,cls){txt(id,text);$(id).className='v'+(cls?' '+cls:'')}
+function setPill(id,text,cls){txt(id,text);$(id).className='pill'+(cls?' '+cls:'')}
+function renderCamLink(a){
+  if(a.link!=='Connected') return set('camLink',tr(a.link==='Connecting'?'link.connecting':'link.none'),'dangertext');
+  var why=OFFLINE_WHY[a.state];
+  set('camLink',why?tr('link.connectedWhy',{why:tr(why)}):tr('link.connected'),why?'':'oktext');
+}
+/* @end */
+/* The lazy-start states of the active camera: the Status card's pill and
+   state, and the Cameras row. */
+var LAZY={Standby:{pill:'cam.pill.standby',state:'cam.state.standby',row:['on','presence.standby']},
+  Waking:{pill:'cam.pill.waking',state:'cam.state.waking',row:['conn','presence.waking']}};
+/* @only standalone */
+/* Offline, standby or waking, the camera's figures are not current. */
+function camHidden(a){ return a.offline||!!LAZY[S.activeLazy]; }
+/* The active camera's state as the Status pill words it: {t, cls, danger}.
+   Under lazy start, standby and waking are the bridge's states, ahead of the
+   OFFLINE beneath them. */
+function camPill(a){
+  var lazy=LAZY[S.activeLazy], danger=a.offline&&!lazy;
+  var disp=lazy?lazy.pill:danger?'cam.pill.offline':a.state==='Rec'?'cam.pill.rec':a.state==='CamErr'?'cam.pill.camErr':'cam.pill.ready';
+  var rec=disp==='cam.pill.rec'&&a.recordingS!==null;
+  return {t:rec?tr('cam.state.recTime',{state:tr(disp),m:Math.floor(a.recordingS/60),ss:('0'+a.recordingS%60).slice(-2)}):tr(disp),
+    cls:lazy?'':danger||a.state==='CamErr'?'danger':disp==='cam.pill.rec'?'live':'ok', danger:danger};
+}
+/* The pill carries the state, so the State reading is drawn only for standby
+   and waking, where no other field is current; the Link only when it is not
+   simply connected. Mode takes the row State leaves. */
+function camMetrics(link,state){ $('camLinkM').hidden=!link; $('camStateM').hidden=!state; $('camModeM').className='metric'+(state?'':' wide'); }
+function renderCamera(){
+  var a=S.cameras.active, pill=$('camPill');
+  if(!a){
+    pill.className='pill';pill.textContent=tr('cam.pill.none');$('camCard').className='card';
+    $('camName').textContent=tr('cam.none');$('camTag').textContent='';
+    $('camMeta').textContent=tr(S.cameras.paired?'cam.unheld':'cam.pairOne');
+    ['camLink','camMode','camState','camBattery','camRemaining'].forEach(function(id){set(id,'—','muted')});
+    camMetrics(false,false);
+    return;
+  }
+  renderCamLink(a);
+  var lazy=LAZY[S.activeLazy], p=camPill(a), hide=camHidden(a);
+  camMetrics(a.link!=='Connected'||!!OFFLINE_WHY[a.state],!!lazy);
+  setPill('camPill',p.t,p.cls);
+  $('camCard').className='card'+(p.danger?' danger-card':'');
+  txt('camName',a.name);txt('camTag',a.osdName);
+  /* No priority here; the order is the Cameras tab's. */
+  txt('camMeta',modelWord(a.model));
+  set('camMode',hide||a.mode===null?'—':modeWord(a.mode),hide||a.mode===null?'muted':'');
+  if(lazy) set('camState',tr(lazy.state),'');
+  set('camBattery',hide||a.battery===null?'—':tr('cam.batteryPct',{n:a.battery}),hide||a.battery===null?'muted':'');
+  var rem=a.capacity===null?null:tr(a.unit==='Photos'?'cam.photos':'cam.minutes',{n:a.capacity});
+  set('camRemaining',rem===null?'—':rem,rem===null?'muted':'');
+}
+
+function renderStatus(){
+  renderConds('statusConds','status');
+  renderCamera();
+  var t='';
+  ACTIONS.forEach(function(a){
+    var ctl=S.controls[a.key];
+    if(notNeeded(a.key,S.controls.modes,ctl.aux)) return;
+    var mon=monOf(a.key), st=ctlState(mon,ctl), w=wouldText(a.key,mon);
+    /* The Status tab shows every press too, beside the state rather
+       than instead of it — a press is an edge and the state is not. */
+    t+='<div class="controlSumRow"><div><div class="controlName">'+tr(a.label)+'</div><div class="mapping">'+ctlText(ctl)+'</div></div>'
+      +'<div class="liveState'+(st.tone==='none'?' nodata':'')+'">'+esc(st.t)
+      +(w?'<span class="press">'+esc(w)+'</span>':'')+'</div></div>';
+  });
+  setHtml('ctlSummary',t);
+  txt('rcPill',tr(S.rc.current?'rc.data':'rc.none'));
+  $('rcPill').className='pill'+(S.rc.current?' ok':' warn');
+
+  /* Connections, one row per connection a pilot acts on. The FC's version is
+     shown only where it is the problem; the details, the Setup network and the
+     firmware are the Config tab's. */
+  var fc=S.fc, fv=fcView(fc), fcTone=fv.tone?fv.tone+'text':'';
+  var a=S.cameras.active, held=!!a&&a.link==='Connected', osd='kv.osd';
+  setHtml('bridgeKv',rowsHtml([
+    ['kv.fc',(fv.known?fc.variant+(fc.state==='UnsupportedVersion'?' '+fc.version:'')+' · ':'')+fv.label,fcTone],
+    ['kv.rc',tr(S.rc.current?'kv.rc.current':'kv.rc.stale'),S.rc.current?'oktext':'warntext'],
+    fc.state!=='Supported'?[osd,'—']:!S.osdSend?[osd,tr('kv.osd.off')]:fc.osdCapable?[osd,tr('kv.osd.available'),'oktext']:[osd,tr('kv.osd.unavailable'),'warntext'],
+    ['kv.camera',held?tr('kv.camera.held',{name:a.name}):tr(S.cameras.paired?'kv.camera.none':'kv.camera.unpaired'),held?'oktext':'']
+  ]));
+}
+/* The FC link's state in the words and the tone both tabs use: the row's, the pill's. */
+var FC_VIEW={Supported:['fc.connected','fc.pill.connected','ok'],Identifying:['fc.identifying','fc.pill.identifying',''],
+  NotIdentified:['fc.none','fc.pill.none','danger']};
+function fcView(fc){
+  var v=FC_VIEW[fc.state]||['fc.unsupported','fc.pill.unsupported','danger'];
+  return {label:tr(v[0]),pill:tr(v[1]),tone:v[2],known:fc.state!=='Identifying'&&fc.state!=='NotIdentified'};
+}
+/* A card's label and value rows, each [label's key, value, tone]. The value is text, escaped here. */
+function rowsHtml(rows){
+  return rows.map(function(p){return '<div class="row"><div class="label">'+tr(p[0])+'</div><div class="value '+(p[2]||'')+'">'+esc(p[1])+'</div></div>'}).join('');
+}
+/* @end */
+
+/* ---- Controls: the cards (the axis is FIXED at 900–2100 µs) ---- */
+/* The editor's figures, whose homes are the firmware's: the control timing and
+   range constraints and RangeEvaluator; the AUX count is ControlSample::kMaxAux. */
+var HYST=10, MIN_W=4*HYST, MAX_AUX=14, AXIS_LO=900, AXIS_HI=2100;
+/* The axis does not move. A channel value beyond it is EVALUATED at the limit — by
+   the firmware and by this page alike. ev() is that evaluation. */
+function ev(v){ return Math.max(AXIS_LO,Math.min(AXIS_HI,v)); }
+/* The usable span for a Selector's boundary, as ConfigValidate derives it. */
+var BND_LO=AXIS_LO+HYST+1, BND_HI=AXIS_HI-HYST, DEF_BOUNDARY=1500;
+var DEF_BOUNDARIES3=[1250,1750];
+// A Mode's cuts before it is first a Selector: two regions use only the first.
+function selDefaults(three){ return three?DEF_BOUNDARIES3:[DEF_BOUNDARY,DEF_BOUNDARIES3[1]]; }
+/* ConfigValidate's refusals in the pilot's words, keyed by configReasonName(). */
+var CTL_REASON={
+ NoModeEnabled:'ctl.why.NoModeEnabled',
+ NotAPilotMode:'ctl.why.NotAPilotMode',
+ KindNotPermittedForAction:'ctl.why.KindNotPermittedForAction',
+ AuxOutOfRange:'ctl.why.AuxOutOfRange',
+ RangeNotOrdered:'ctl.why.RangeNotOrdered',
+ RangeTooNarrow:'ctl.why.RangeTooNarrow',
+ RangeUnreachable:'ctl.why.RangeUnreachable',
+ BoundaryOutOfRange:'ctl.why.BoundaryOutOfRange',
+ BoundariesTooClose:'ctl.why.BoundariesTooClose'};
+/* The three actions, driving the summary, the cards and the save. `kinds` maps
+   each kind an action may take to what that pairing does, in the pilot's
+   words, shown behind the card's About row. SECOND COPY of kindPermittedFor()'s
+   table. */
+var ACTIONS=[{key:'record',label:'act.record',p:'rec',kinds:{Trigger:'act.record.Trigger',Switch:'act.record.Switch'}},
+             {key:'mode',label:'act.mode',p:'mod',kinds:{Trigger:'act.mode.Trigger',Selector:'act.mode.Selector'}},
+             {key:'switchCamera',label:'act.switchCamera',p:'swc',kinds:{Trigger:'act.switchCamera.Trigger'}}];
+var CARDS=ACTIONS.filter(function(a){return a.p});
+/* The three canonical pilot modes, in the bit layout cameraModeBit() uses. The
+   names are the firmware's identifiers; the page shows each one's word. */
+var MODES=['Video','Photo','Burst'];
+var MODE_WORD={Video:'mode.video',Photo:'mode.photo',Burst:'mode.burst',Other:'mode.other'};
+var KIND_WORD={Trigger:'kind.trigger',Switch:'kind.switch',Selector:'kind.selector'};
+function modeWord(m){ return trOf(MODE_WORD,m,m); }
+function kindWord(k){ return trOf(KIND_WORD,k,k); }
+/* "A, B and C" in the language's words. */
+function listOf(items){
+  return items.length<2?items.join(''):tr('list.last',{head:items.slice(0,-1).join(tr('list.sep')),last:items[items.length-1]});
+}
+function modesOn(m){ return MODES.filter(function(n,i){ return m&(1<<i); }); }
+function selLayout(m,cycleLow){
+  var on=modesOn(m);
+  if(!on.length) on=['Video'];
+  if(on.length===1) on=[on[0],on[0]];
+  return cycleLow?on:on.slice().reverse();
+}
+
+/* @only standalone */
+/* Built once, and again in another language; a channel already picked stays picked. */
+function fillAux(){
+  var h='<option value="0">'+tr('ctl.unassigned')+'</option>';
+  for(var i=1;i<=MAX_AUX;i++) h+='<option value="'+i+'">'+tr('ctl.auxOption',{n:i})+'</option>';
+  CARDS.forEach(function(c){ refill(c.p+'Aux',h); });
+}
+/* @end */
+
+/* The page edits a card's control when the stored kind is one its action may
+   take. A document pairing a kind with an action that may not take it never
+   commits, so the false case is a guard: such a control is shown as stored and
+   posted back untouched. */
+function editable(ctl,cd){ return !!cd.p && cd.kinds.hasOwnProperty(ctl.kind); }
+/* @only standalone */
+/* An action with one permitted kind has no picker: its kind is that one, shown
+   as text. */
+function kindEl(cd){ return Object.keys(cd.kinds).length>1?$(cd.p+'Kind'):null; }
+function kindOf(cd,own,c){ var e=kindEl(cd); return !own?c.kind:e?e.value:Object.keys(cd.kinds)[0]; }
+/* Rewritten only when the options or their words change; an unsaved pick among them stays. */
+function fillKinds(cd,own,stored){
+  refill(cd.p+'Kind',own?Object.keys(cd.kinds).map(function(k){return '<option value="'+k+'">'+kindWord(k)+'</option>'}).join('')
+           :'<option value="'+esc(stored)+'">'+esc(kindWord(stored))+'</option>');
+}
+/* @end */
+
+/* @only standalone */
+function liveOf(aux){ if(!aux||!S.rc.values||S.rc.values.length<aux+4) return null; return S.rc.values[aux+3]; }
+function pinnedOf(live){ return (live!==null&&(live<AXIS_LO||live>AXIS_HI))?live:null; }
+/* @end */
+function pct(v){ return Math.max(0,Math.min(100,(v-AXIS_LO)/(AXIS_HI-AXIS_LO)*100))+'%'; }
+var TICKS=(function(){var t='';for(var i=0;i<5;i++)t+='<span>'+num(Math.round((AXIS_LO+(AXIS_HI-AXIS_LO)*i/4)/10)*10)+'</span>';return t;})();
+/* Every axis carries the same tick row, and it never changes. */
+CARDS.map(function(a){return a.p}).concat('modSel').forEach(function(p){ $(p+'Ticks').innerHTML=TICKS; });
+/* @only standalone */
+/* The live marker and the pinned note are the same on the range editor and the Selector's.
+   The marker is placed at the EVALUATED value, so it sits on the limit when the
+   channel is beyond it — but the label keeps the FC's own number. */
+function drawLive(p,live){
+  var stale=!S.rc.current, m=$(p+'Mark'), l=$(p+'MarkL');
+  m.hidden=l.hidden=live===null;
+  if(live===null) return;
+  var at=ev(live);
+  m.style.left=l.style.left=pct(at);
+  var frac=(at-AXIS_LO)/(AXIS_HI-AXIS_LO);
+  m.className='liveMarker'+(stale?' nodata':'');
+  l.className='liveVal'+(stale?' nodata':'')+(frac<0.15?' atlo':frac>0.85?' athi':'');
+  l.textContent=stale?tr('axis.stale',{v:live}):num(live);
+}
+function drawPinned(p,pinned){
+  var e=$(p+'Pinned'), t=pinned===null?'':tr('axis.pinned',{v:pinned,lo:AXIS_LO,hi:AXIS_HI,at:ev(pinned)});
+  if(e.textContent!==t) e.textContent=t;
+  e.hidden=!t;
+}
+/* @end */
+function renderAxis(p){
+  var lo=parseInt($(p+'Min').value,10), hi=parseInt($(p+'Max').value,10)/* @only standalone */, live=liveOf(+$(p+'Aux').value)/* @end */;
+  var ok=lo<=hi;
+  var r=$(p+'Rng'); r.hidden=!ok; if(ok){r.style.left=pct(lo);r.style.width='calc('+pct(hi)+' - '+pct(lo)+')';}
+  /* An edge resting ON a limit is open there, so its hysteresis ticks are not drawn. */
+  var loOpen=lo>AXIS_LO, hiOpen=hi<AXIS_HI;
+  [lo-HYST,lo+HYST,hi-HYST,hi+HYST].forEach(function(v,i){
+    var t=$(p+'H'+i), show=ok&&(i<2?loOpen:hiOpen);
+    t.hidden=!show; if(show) t.style.left=pct(v);
+  });
+  txt(p+'RangeText',ok?tr('axis.range',{lo:lo,hi:hi}):'');
+  [p+'Start',p+'End'].forEach(function(id,i){
+    var e=$(id);
+    if(document.activeElement!==e) e.value=i?hi:lo;
+  });
+  /* @only standalone */
+  drawLive(p,live);
+  drawPinned(p,pinnedOf(live));
+  /* @end */
+}
+/* The Mode Selector editor: the channel as one region per enabled mode, the
+   boundaries between them, the order the modes run in, and the live position.
+   Only Mode may hold a Selector, so this reads the `mod` ids rather than taking
+   a prefix. */
+function renderSelector(live){
+  var m=modesFromForm(), cycleLow=$('modOrient').value==='1';
+  var regions=selLayout(m,cycleLow), three=regions.length===3;
+  var on=modesOn(m);
+  var sole=on.length===1?on[0]:null;
+  $('modOrientWrap').hidden=!!sole;
+  var words=regions.map(modeWord);
+  var fwd=selLayout(m,true).map(modeWord).join(' · '), rev=selLayout(m,false).map(modeWord).join(' · '), opts=$('modOrient').options;
+  if(opts[0].textContent!==fwd) opts[0].textContent=fwd;
+  if(opts[1].textContent!==rev) opts[1].textContent=rev;
+  txt('modSelTitle',tr(three?'sel.title3':'sel.title2'));
+  $('modSelSlide2').hidden=!three;
+
+  var b1=parseInt($('modBoundary').value,10), b2=parseInt($('modBoundary2').value,10);
+  var bs=three?[b1,b2]:[b1];
+  var ok=!three||b1<b2;
+  var edges=[AXIS_LO].concat(ok?bs:[]).concat([AXIS_HI]);
+  var inRegion=null;
+  if(ok&&live!==null){ inRegion=0; bs.forEach(function(b){ if(ev(live)>=b) inRegion++; }); }
+  for(var z=0;z<3;z++){
+    var zone=$('modSelZ'+z), lab=$('modSelZ'+z+'L'), shown=ok&&z<regions.length;
+    zone.hidden=lab.hidden=!shown;
+    if(!shown) continue;
+    zone.style.left=pct(edges[z]); zone.style.width='calc('+pct(edges[z+1])+' - '+pct(edges[z])+')';
+    zone.className='zone'+(inRegion!==null&&inRegion!==z?' dim':'');
+    lab.style.left=pct((edges[z]+edges[z+1])/2);
+    lab.textContent=words[z];
+  }
+  for(var h=0;h<4;h++){
+    var t=$('modSelH'+h), b=bs[h>>1], show=ok&&b!==undefined;
+    t.hidden=!show; if(show) t.style.left=pct(h&1?b+HYST:b-HYST);
+  }
+  txt('modSelText',ok?tr('sel.values',{v:bs.map(num).join(' · ')}):'');
+  [['modSelSlide',b1],['modSelSlide2',b2]].forEach(function(e){
+    var s=$(e[0]); if(document.activeElement!==s) s.value=e[1];
+  });
+  /* @only standalone */
+  drawLive('modSel',live);
+  drawPinned('modSel',pinnedOf(live));
+  /* @end */
+  var why='';
+  if(bs.some(function(b){ return b<BND_LO||b>BND_HI; })) why=tr('sel.why.out',{lo:BND_LO,hi:BND_HI});
+  else if(three&&b2-b1<MIN_W) why=tr('sel.why.close',{gap:b2-b1,min:MIN_W});
+  $('modSelOut').hidden=!why;
+  txt('modSelOut',why);
+  txt('modSelNote',sole?tr('sel.sole',{mode:modeWord(sole)}):tr('sel.lowToHigh',{list:words.join(tr('sel.then'))}));
+}
+function modesFromForm(){
+  var m=0;
+  MODES.forEach(function(name,i){ if($('mode_'+i).checked) m|=(1<<i); });
+  return m;
+}
+var modeGuard=false;
+$('modeList').addEventListener('change',function(e){
+  /* At least one is always enabled. Refused at the click that causes it. */
+  modeGuard = !e.target.checked && modesFromForm()===0;
+  if(modeGuard){ e.target.checked=true; renderControls(); return; }
+  /* A third mode turns a two-region Selector into a three-position switch: a Selector
+     still at the defaults of the layout it is leaving moves to the defaults of the one it
+     enters; a boundary the pilot chose is left alone. Nothing is saved by this. */
+  var now=selLayout(modesFromForm(),true).length, b1=+$('modBoundary').value, b2=+$('modBoundary2').value;
+  if(now===3&&b1===DEF_BOUNDARY){ $('modBoundary').value=DEF_BOUNDARIES3[0]; $('modBoundary2').value=DEF_BOUNDARIES3[1]; }
+  if(now===2&&b1===DEF_BOUNDARIES3[0]&&b2===DEF_BOUNDARIES3[1]){ $('modBoundary').value=DEF_BOUNDARY; }
+  edited();
+});
+function renderPilotModes(){
+  if(!unsaved.controls){ MODES.forEach(function(name,i){ $('mode_'+i).checked=(S.controls.modes&(1<<i))!==0; }); }
+  $('modeGuard').hidden=!modeGuard;
+  var on=modesOn(modesFromForm());
+  /* One line: the fact a user acts on. The one-enabled wording describes what
+     this firmware DOES; the intended behaviour can also be read as a press
+     sending the one mode again, and which is right is not yet settled. */
+  txt('modeHint', on.length>1 ? tr('modes.many',{list:listOf(on.map(modeWord))})
+    : on.length===1 ? tr('modes.one',{mode:modeWord(on[0])})
+    : tr('modes.none'));
+}
+/* @only standalone */
+/* ---- Identify Channel ---- */
+/* One operation whichever card asked: the snapshot's `identify` is its whole state, and a
+   card renders the panel only when `action` is its own. The page holds the
+   operation open by refreshing a lease, which lasts the snapshot's `leaseMs`,
+   and an operation found open after a reload is kept alive. */
+var identLease=null;
+function identOpen(){ return S&&S.identify?S.identify:null; }
+function identStop(){ if(identLease!==null){clearInterval(identLease);identLease=null;} }
+function identLeaseOn(leaseMs){
+  if(identLease!==null) return;
+  identLease=setInterval(function(){
+    if(identOpen()) postForm('/api/identify/refresh').catch(function(){});
+    else identStop();
+  },Math.max(250,Math.floor(leaseMs/3)));
+}
+function identStart(act){ postForm('/api/identify/start','action='+act).catch(function(){}); }
+function identCancel(){ identStop(); postForm('/api/identify/cancel').catch(function(){}); }
+var IDENT_DOING={Baselining:'ident.Baselining',Acquiring:'ident.Acquiring'};
+var IDENT_NO={Ambiguous:'ident.Ambiguous',NoMovement:'ident.NoMovement'};
+/* When two or more channels moved, Identify refuses to choose between them;
+   naming them lets the user choose. */
+function identNo(op){
+  var m=op.moved||[];
+  if(op.rejection!=='Ambiguous'||m.length<2) return trOf(IDENT_NO,op.rejection,op.rejection);
+  return tr('ident.AmbiguousNamed',{list:listOf(m.map(function(a){return tr('ctl.auxOption',{n:a})}))});
+}
+function actLabel(key){
+  var a=ACTIONS.filter(function(x){return x.key===key})[0];
+  return a?tr(a.label):key;
+}
+function renderIdentify(cd,own,aux){
+  var p=cd.p, op=identOpen(), mine=!!op&&op.action===cd.key;
+  if(op) identLeaseOn(op.leaseMs);
+  /* Identify is offered only "where RC data is suitable for the operation", so
+     a link with nothing current on it is refused HERE rather than left to time
+     out. */
+  var rc=S.rc.current;
+  $(p+'Ident').disabled=!own||!rc||(!!op&&!mine);
+  /* With no channel assigned, Detect Switch is the card's primary button. */
+  $(p+'Ident').className='btn'+(aux?'':' primary');
+  txt(p+'IdentHint', !own ? tr('ident.hint.foreign',{kind:kindWord(S.controls[cd.key].kind)})
+    : op&&!mine ? tr('ident.hint.other',{action:actLabel(op.action)})
+    : tr(!rc ? 'ident.hint.noRc' : aux ? 'ident.hint.move' : 'ident.hint.pick'));
+  $(p+'IdentPanel').hidden=!mine;
+  if(!mine) return;
+  var done=op.state==='Identified', bad=op.state==='Rejected';
+  var left=Math.max(0,Math.ceil((op.timeoutMs-op.elapsedMs)/1000));
+  $(p+'IdentPanel').className='hint identPanel'+(bad?' danger':done?'':' warn');
+  txt(p+'IdentState',done?tr('ident.found',{n:op.aux}):bad?tr('ident.none'):tr('ident.listening',{n:left}));
+  txt(p+'IdentNote',done ? tr('ident.use.note',{action:tr(cd.label)})
+    : bad ? identNo(op) : trOf(IDENT_DOING,op.state,''));
+  var use=$(p+'IdentUse');
+  use.hidden=!done; if(done) use.textContent=tr('ident.use',{n:op.aux});
+  $(p+'IdentRetry').hidden=!bad;
+  txt(p+'IdentCancel',tr(bad?'common.close':'common.cancel'));
+}
+/* @end */
+function renderControls(){
+  /* @only standalone */
+  renderConds('controlsConds','controls');
+  /* @end */
+  renderPilotModes();
+  var dirty=unsaved.controls, modes=modesFromForm();
+  CARDS.forEach(function(cd){
+    var c=S.controls[cd.key], p=cd.p, own=editable(c,cd)/* @only standalone */, ke=kindEl(cd)/* @end */;
+    /* @only standalone */
+    if(ke){ fillKinds(cd,own,c.kind); ke.disabled=!own; }
+    /* @end */
+    if(!dirty){
+      /* @only standalone */$(p+'Aux').value=own?c.aux:0; /* @end */$(p+'Min').value=c.range[0]; $(p+'Max').value=c.range[1];
+      /* @only standalone */
+      if(own&&ke) ke.value=c.kind;
+      /* @end */
+    }
+    /* @only standalone */
+    var kind=kindOf(cd,own,c), sel=kind==='Selector', aux=+$(p+'Aux').value, live=liveOf(aux);
+    if(!ke) txt(p+'KindText',kindWord(kind));
+    /* @end */
+    /* @only receiver */
+    /* The kind and the channel are the stored ones, shown as text: the Lua script sets them.
+       A control whose kind its action may not take is shown and left alone, its editor shut.
+       There is no live position on this page. */
+    var kind=c.kind, sel=kind==='Selector', aux=own?c.aux:0, live=null;
+    txt(p+'KindText',kindWord(kind));
+    txt(p+'AuxText',c.aux?tr('ctl.auxOption',{n:c.aux}):tr('ctl.unassigned'));
+    /* @end */
+    if(cd.key==='mode'){
+      /* A Selector that has never been one carries boundary 0, which lies off
+         the 900–2100 µs axis and is refused; the editor opens at the defaults
+         of the layout the enabled modes give instead, the ones a third mode
+         moves it to. */
+      if(!dirty){
+        var three=selLayout(modes,true).length===3;
+        var def=selDefaults(three);
+        $('modBoundary').value=c.boundary||def[0];
+        $('modBoundary2').value=c.boundary2||def[1];
+        $('modOrient').value=c.cycleLow?'1':'0';
+      }
+      $('modSelEditor').hidden=!aux||!sel;
+    }
+    /* @only standalone */
+    $(p+'Aux').disabled=!own;
+    /* @end */
+    /* Not drawn while the setup has no use for it and it holds no channel. */
+    $(p+'Card').hidden=notNeeded(cd.key,modes,aux);
+    txt(p+'RangeLabel',tr(kind==='Switch'?'ctl.range.capture':'ctl.range.trigger'));
+    txt(p+'KindNote',trOf(cd.kinds,kind,''));
+    if(cd.key==='record') txt('recHold',tr(kind==='Switch'?'ctl.rec.skip':'ctl.rec.hold'));
+    /* An unassigned control shows its type and channel only. */
+    $(p+'Editor').hidden=!aux||sel;
+    /* @only standalone */
+    renderIdentify(cd,own,aux);
+    /* The live monitor on the card the control is edited from: the state, or
+       the event it has just produced, read from the monitor row and never
+       recomputed here. The row follows the SAVED configuration, as the camera
+       does. */
+    var mon=monOf(cd.key), would=wouldText(cd.key,mon), state=ctlState(mon,c);
+    txt(p+'Latch',would||state.t);
+    $(p+'Latch').className='live-v'+(would?' pressed':LATCH_CLASS[state.tone]||'');
+    txt(p+'Pill',state.t);
+    $(p+'Pill').className='pill'+(PILL_CLASS[state.tone]||'');
+    $(p+'Card').className='card'+(state.tone==='on'?' active-card':'');
+    /* The reason travels with the words, never an inert display. */
+    txt(p+'LatchNote',state.tone==='none'?rcWhy():'');
+    /* @end */
+    if(aux){ if(sel) renderSelector(live); else renderAxis(p); }   /* a hidden editor is not laid out */
+  });
+  /* @only receiver */
+  renderOverlap();
+  /* @end */
+  $('save').disabled=!dirty||saving==='controls';
+}
+/* An edit is the page's alone until Save; the controls keep following the
+   saved configuration, and the line says so. */
+function edited(){
+  unsaved.controls=true;modeGuard=false;fresh('controls');renderControls();renderTabs();/* @only standalone */renderCtlLine();/* @end */
+}
+$('modOrient').addEventListener('change',edited);
+$('modSelSlide').addEventListener('input',function(){ $('modBoundary').value=$('modSelSlide').value; edited(); });
+$('modSelSlide2').addEventListener('input',function(){ $('modBoundary2').value=$('modSelSlide2').value; edited(); });
+CARDS.forEach(function(cd){
+  var p=cd.p;
+  /* @only standalone */
+  if(kindEl(cd)) kindEl(cd).addEventListener('change',edited);
+  $(p+'Aux').addEventListener('change',edited);
+  /* @end */
+  /* A handle stops the minimum width short of the other; it never pushes it. */
+  $(p+'Start').addEventListener('input',function(){
+    var e=+$(p+'Max').value, s=Math.min(+$(p+'Start').value,e-MIN_W);
+    $(p+'Start').value=s; $(p+'Min').value=s; edited();
+  });
+  $(p+'End').addEventListener('input',function(){
+    var s=+$(p+'Min').value, e=Math.max(+$(p+'End').value,s+MIN_W);
+    $(p+'End').value=e; $(p+'Max').value=e; edited();
+  });
+  /* @only standalone */
+  $(p+'Ident').addEventListener('click',function(){ identStart(cd.key); });
+  $(p+'IdentRetry').addEventListener('click',function(){ identStart(cd.key); });
+  $(p+'IdentCancel').addEventListener('click',identCancel);
+  /* The channel is IDENTIFIED, not applied. This fills the picker
+     exactly as the pilot would have, and Save Changes is still what commits it. */
+  $(p+'IdentUse').addEventListener('click',function(){
+    var op=identOpen();
+    if(!op) return;
+    $(p+'Aux').value=op.aux;
+    identCancel();
+    edited();
+  });
+  /* @end */
+});
+
+/* @only receiver */
+/* ---- the overlap warning. It is advice: it shows while the form is edited and after a
+   save, and Save is never refused for it. ---- */
+/* test:overlap */
+/* Two controls overlap when both hold the same channel and some position of it lies in both
+   their activation sets, so that one movement of that switch may act twice. A Trigger's or a
+   Switch's set is its range, both ends included. A Selector has no idle position, every
+   position selects a mode, so its set is the whole axis and it overlaps whatever shares its
+   channel. A control with no channel has no set. `ctls` is [{key,kind,aux,range:[lo,hi]}];
+   the answer is the overlapping pairs, [[key,key],...], in the order given. */
+function overlapPairs(ctls){
+  function reach(c){ return c.kind==='Selector'?[AXIS_LO,AXIS_HI]:c.range; }
+  var out=[];
+  for(var i=0;i<ctls.length;i++) for(var j=i+1;j<ctls.length;j++){
+    var a=ctls[i], b=ctls[j];
+    if(!a.aux||a.aux!==b.aux) continue;
+    var x=reach(a), y=reach(b);
+    if(x[0]<=y[1]&&y[0]<=x[1]) out.push([a.key,b.key]);
+  }
+  return out;
+}
+/* test:end */
+/* The stored kinds and channels with the form's ranges, so the warning follows the handles. */
+function renderOverlap(){
+  var label={};
+  var ctls=CARDS.map(function(cd){
+    var c=S.controls[cd.key];
+    label[cd.key]=tr(cd.label);
+    return {key:cd.key,kind:c.kind,aux:c.aux,range:editable(c,cd)?[+$(cd.p+'Min').value,+$(cd.p+'Max').value]:c.range};
+  });
+  var h=overlapPairs(ctls).map(function(p){
+    return '<div class="hint warn">'+esc(tr('ctl.overlap',{a:label[p[0]],b:label[p[1]],n:S.controls[p[0]].aux}))+'</div>';
+  }).join('');
+  setHtml('overlapHints',h);
+  $('overlapHints').hidden=!h;
+}
+
+/* @end */
+/* ---- the three saves: one path. The tab's button is disabled while its request is
+   out, the verdict reads the same sentence everywhere, a landed save clears the tab's mark,
+   and either way the page re-renders from the snapshot it holds. ---- */
+var FORMS={controls:{btn:'save',verdict:'verdict'},cameras:{btn:'saveCameras',verdict:'camVerdict'},config:{btn:'saveConfig',verdict:'cfgVerdict'}};
+function saveForm(tab,url,body,why,onOk){
+  var f=FORMS[tab];
+  saving=tab; fresh(tab); verdict('form.saving','',f.verdict); if(S) apply(S);
+  postForm(url,body).catch(function(){return null}).then(function(j){
+    saving=null;
+    if(j&&j.ok){ unsaved[tab]=false; if(onOk) onOk(j); verdict('form.saved','ok',f.verdict); }
+    else verdict(function(){return notDone('notDone.saved',j,why)},'bad',f.verdict);
+    if(S) apply(S);
+  });
+}
+/* The Controls tab's form: ControlsForm wants the whole tab, so every action is posted, from
+   its card where there is one and otherwise exactly as it arrived. */
+function controlsForm(){
+  var c=S.controls, f=new URLSearchParams();
+  f.set('modes',modesFromForm());
+  var put=function(name,ctl){f.set(name+'.kind',ctl.kind);f.set(name+'.aux',ctl.aux);f.set(name+'.min',ctl.range[0]);f.set(name+'.max',ctl.range[1]);f.set(name+'.boundary',ctl.boundary);f.set(name+'.boundary2',ctl.boundary2);f.set(name+'.cycleLow',ctl.cycleLow?'true':'false');};
+  ACTIONS.forEach(function(a){
+    var ctl=c[a.key], p=a.p;
+    if(!editable(ctl,a)){ put(a.key,ctl); return; }
+    /* @only standalone */
+    var kind=kindOf(a,true,ctl), aux=+$(p+'Aux').value;
+    /* @end */
+    /* @only receiver */
+    /* The kind and the channel go back as they are stored. */
+    var kind=ctl.kind, aux=ctl.aux;
+    /* @end */
+    var sel=kind==='Selector';
+    put(a.key,{kind:kind, aux:aux,
+      range:    sel?ctl.range:[+$(p+'Min').value,+$(p+'Max').value],
+      boundary:  sel?+$('modBoundary').value:ctl.boundary,
+      boundary2: sel?+$('modBoundary2').value:ctl.boundary2,
+      cycleLow:  sel?$('modOrient').value==='1':ctl.cycleLow});
+  });
+  return f.toString();
+}
+$('save').addEventListener('click',function(){ saveForm('controls','/api/controls',controlsForm(),CTL_REASON); });
+
+/* The page's one POST: a form to the bridge, the reply's JSON back. */
+function postForm(url,body){
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body||''})
+    .then(function(r){return r.json()});
+}
+var REFUSED={SetFull:'refused.SetFull',NotServed:'refused.NotServed',NotInList:'refused.NotInList',
+  NotScanning:'refused.NotScanning',KeyStoreFull:'refused.KeyStoreFull',CameraFunctionOff:'refused.CameraFunctionOff'};
+/* What the bridge is busy with, as a sentence and as the clause a verdict ends with. */
+var BUSY={FirmwareUpdate:['busy.update','busy.update.why'],FactoryReset:['busy.reset','busy.reset.why']};
+function busyWhat(){return (S&&BUSY[S.substate])||['busy.pairing','busy.pairing.why'];}
+/* The errors a route answers before the loop sees the request. */
+var ROUTE_ERROR={Busy:'error.Busy',BadField:'error.BadField',IncompleteForm:'error.IncompleteForm',NotPublished:'error.NotPublished',NoMemory:'error.NoMemory'};
+function errorWord(e){ return trOf(ROUTE_ERROR,e,e); }
+function refusalText(j){
+  if(j.refused==='Busy') return tr(busyWhat()[0]);
+  return trOf(REFUSED,j.refused,tr('refused.other',{why:j.refused||errorWord(j.error)||tr('refused.none')}));
+}
+/* A failed request's note, as a function so a language switch words it again. */
+function failNote(j){ return function(){ return j?refusalText(j):tr('noReply'); }; }
+/* Why a request did not land, in the sentence every verdict uses: `verb` is the key of the
+   sentence. `why` words the reasons and errors a form knows, as a key or as a function of
+   the reply; with no reply at all (no `j`), that is what it says. */
+function notDone(verb,j,why){
+  var w=j&&why&&(why[j.reason]||why[j.error]);
+  return tr(verb,{why:!j?tr('noReply.why')
+    :j.refused==='Busy'?tr(busyWhat()[1])
+    :j.status==='StorageError'?tr('storageError.why')
+    :typeof w==='function'?w(j):w?tr(w,whyArgs()):j.reason||errorWord(j.error)||j.status});
+}
+/* The figures the refusals quote. */
+function whyArgs(){ return {max:MAX_AUX,min:MIN_W,lo:BND_LO,hi:BND_HI,bytes:NAME_BYTES}; }
+
+/* ---- Cameras: the paired count and the Pair sheet. The sheet shows the
+   bridge's scan and bind as the snapshot carries them; the page only opens,
+   chooses and closes. ---- */
+var sheetOpen=false, sheetNote='', rowsKey=null, bindingName='', sheetWait=false;
+/* A request that was refused or not answered says why, ends the wait for a scan, and has the
+   rows rebuilt so a tapped list gets its buttons back. */
+function postPair(url,body){
+  return postForm(url,body).catch(function(){return null}).then(function(j){
+      if(!j||!j.ok){sheetNote=failNote(j);sheetWait=false;rowsKey=null;}
+      if(S) renderCameras();
+    });
+}
+/* ---- Cameras: the list in priority order, the selected camera's settings, Save and Remove.
+   The rows are the page's own copy while it is being edited; the snapshot replaces them only
+   when nothing is unsaved. ---- */
+var camRows=[], camKey=null, camSel=null;
+function renderCameras(){
+  var list=S.cameras.list;
+  txt('pairedPill',num(S.cameras.paired));
+  /* @only standalone */
+  renderConds('camerasConds','cameras');
+  /* @end */
+  /* @only receiver */
+  /* Why the Pair button is shut: the camera function was off at this start-up. */
+  $('camsOff').hidden=S.cameraFunction.atBoot;
+  /* @end */
+  /* A boot that found the bridge off pairs nothing; the condition above says why.
+     The refusal is the authority, this is a courtesy. */
+  $('pairBtn').disabled=!S.cameraFunction.atBoot;
+  var key=list.map(function(c){return c.slot+'|'+c.name+'|'+c.osdName}).join(',');
+  if(!unsaved.cameras&&key!==camKey){
+    camKey=key;
+    camRows=list.map(function(c){return {slot:c.slot,name:c.name,osd:c.osdName}});
+  }
+  if(camSel!==null&&!selRow()) camSel=null;
+  if(camSel===null&&camRows.length) camSel=camRows[0].slot;
+  drawCamList();
+  drawCamSettings();
+  if(sheetOpen) renderSheet();
+}
+function selRow(){for(var i=0;i<camRows.length;i++){if(camRows[i].slot===camSel) return camRows[i];}return null}
+function camName(r){return r.name||tr('cams.unnamed')}
+/* A camera name is at most NAME_BYTES bytes, counted as the bridge counts it
+   (kCameraNameChars). Every code point is at least a byte, so n of them bound the loop. */
+var NAME_BYTES=20;
+function fitBytes(s,n){var a=Array.from(s).slice(0,n),e=new TextEncoder();while(e.encode(a.join('')).length>n) a.pop();return a.join('')}
+/* Where a camera is stored is never shown, so a slot no row holds is named as unnamed. */
+function rowName(slot){for(var i=0;i<camRows.length;i++){if(camRows[i].slot===slot) return camName(camRows[i]);}return tr('cams.unnamed')}
+function listEntry(slot){var l=S.cameras.list;for(var i=0;i<l.length;i++){if(l[i].slot===slot) return l[i];}return null}
+/* @only standalone */
+/* A condition is the bridge's fact, so it names the camera as the snapshot does, not as the
+   rows being edited do. */
+function slotName(slot){var c=listEntry(slot);return c?camName(c):tr('cams.unnamed')}
+/* @end */
+/* The detected set, read once per power-up. The active row is Active or
+   Active · offline by the OSD's own rule (active.offline), so the two never disagree; every
+   other row says whether the camera was detected, never whether it is there now. */
+var PRESENCE={Connected:['conn','presence.active'],DetectedAwake:['on','presence.awake'],
+  DetectedAsleep:['on','presence.asleep'],Detected:['on','presence.detected'],NotDetected:['off','presence.notDetected'],
+  DetectedOffline:['off','presence.offline']};
+function presenceHtml(c,active){
+  var p=!S.cameraFunction.atBoot?['off','presence.controlOff']
+    /* @only receiver */
+    /* This page has no Status tab, so the active camera's row carries its link. */
+    :active&&!LAZY[S.activeLazy]?(S.cameras.active.link==='Connecting'?['on','link.connecting']
+      :S.cameras.active.offline?['off','presence.activeOffline']:['conn','link.connected'])
+    /* @end */
+    :c.presence===null?['off','']
+    :active?(LAZY[S.activeLazy]?LAZY[S.activeLazy].row
+      :S.cameras.active.offline?['off','presence.activeOffline']:['conn','presence.active']):PRESENCE[c.presence];
+  return p?'<div class="availability '+p[0]+'">'+(p[1]?tr(p[1]).replace(' · ','\u00a0· '):'—')+'</div>':'';
+}
+function drawCamList(){
+  var a=S.cameras.active;
+  var html=!camRows.length?'<div class="sub" style="padding:8px 10px">'+tr('cams.none')+'</div>'
+    :camRows.map(function(r,i){
+      var e=listEntry(r.slot), c=e||{presence:null}, active=!!a&&a.slot===r.slot;
+      /* "Not yet supported" is a condition; an Expected model carries no mark. */
+      return '<div class="camrow'+(r.slot===camSel?' selected':'')+'" data-slot="'+r.slot+'">'
+        +'<div class="order"><button data-move="-1"'+(i===0?' disabled':'')+' aria-label="'+tr('cams.raise')+'">▲</button>'
+        +'<button data-move="1"'+(i===camRows.length-1?' disabled':'')+' aria-label="'+tr('cams.lower')+'">▼</button></div>'
+        +'<div><div class="camtitle">'+esc(camName(r))+'<span class="tag">'+esc(r.osd)+'</span></div>'
+        +'<div class="cammeta">'+modelHtml(c,e?modelWord(e.model):'')
+        /* The canonical modes the model does not provide. */
+        +(c.lacks?' · '+tr('cams.lacks',{modes:modesOn(c.lacks).map(modeWord).join(tr('list.or'))}):'')
+        +(active?' · '+tr('cams.activeMark'):'')+slotCondition(r.slot)+'</div></div>'+presenceHtml(c,active)+'</div>';
+    }).join('');
+  /* The bridge listens for its cameras once, as it starts. */
+  if(S.cameras.list.some(function(c){return c.presence==='NotDetected'}))
+    html+='<div class="cammeta" style="margin:8px 6px 2px">'+tr('cams.lateNote')+'</div>';
+  setHtml('camList',html);
+}
+function slotCondition(slot){
+  var h='';
+  S.conditions.forEach(function(c){
+    if(c.detail!==slot) return;
+    if(c.c==='PairingIntegrity') h+=' · <span class="dangertext">'+tr('cams.unusable')+'</span>';
+    if(c.c==='CameraModelUnsupported') h+=unsupMark();
+  });
+  return h;
+}
+function tagHolder(r){for(var i=0;i<camRows.length;i++){var o=camRows[i];if(o.slot!==r.slot&&o.osd===r.osd) return o;}return null}
+/* A camera's OSD name: the page validates as the bridge does, and the bridge
+   validates again at Save. A label has one rule beyond its form, that it is
+   unique. */
+/* As a key and its arguments, so a verdict can word it again without reading the rows again. */
+function tagWhy(r){
+  var dup=tagHolder(r);
+  if(!r.osd) return ['tag.required'];
+  if(dup) return ['tag.taken',{osd:r.osd,name:camName(dup)}];
+  return null;
+}
+function tagProblem(r){ var w=tagWhy(r); return w?tr(w[0],w[1]):''; }
+function drawCamSettings(){
+  var r=selRow(), pairing=S.substate==='Pairing';
+  $('camSettings').hidden=!r;
+  $('saveCameras').disabled=!unsaved.cameras||pairing||saving==='cameras';
+  $('removeOpen').hidden=!r; $('removeOpen').disabled=pairing;
+  if(!r) return;
+  var c=listEntry(r.slot);
+  txt('selectedCamLabel',camName(r)+(c?' · '+modelWord(c.model):''));
+  if(document.activeElement!==$('camNameInput')) $('camNameInput').value=r.name;
+  if(document.activeElement!==$('camTagInput')) $('camTagInput').value=r.osd;
+  var p=tagProblem(r);
+  setHtml('tagHint',p?'<span class="dangertext">'+esc(p)+'</span>'
+    :tr('tag.hint'));
+}
+function camEdited(){unsaved.cameras=true;fresh('cameras');renderCameras();renderTabs();}
+$('camList').addEventListener('click',function(e){
+  var row=e.target.closest('.camrow');
+  if(!row) return;
+  var slot=+row.getAttribute('data-slot'), mv=e.target.closest('button[data-move]');
+  if(mv){
+    if(mv.disabled) return;
+    for(var i=0;i<camRows.length;i++){
+      if(camRows[i].slot!==slot) continue;
+      var j=i+(+mv.getAttribute('data-move')), t=camRows[i];
+      camRows[i]=camRows[j];camRows[j]=t;
+      break;
+    }
+    camEdited();
+    return;
+  }
+  camSel=slot;fresh('cameras');renderCameras();
+});
+$('camNameInput').addEventListener('input',function(e){var r=selRow();if(!r) return;var v=fitBytes(e.target.value,NAME_BYTES);if(v!==e.target.value) e.target.value=v;r.name=v;camEdited();});
+$('camTagInput').addEventListener('input',function(e){
+  var r=selRow();if(!r) return;
+  var v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  e.target.value=v;r.osd=v;camEdited();
+});
+/* The Cameras save's refusals, each naming the camera the reply points at. */
+function camWhy(key){ return function(j){ var t=tr(key,{name:rowName(j.holder)}); return j.slot?tr('cams.why.named',{why:t,name:rowName(j.slot)}):t; }; }
+var CAM_REASON={OsdNameNotUnique:camWhy('cams.why.OsdNameNotUnique'),
+  OsdNameLength:camWhy('cams.why.OsdNameLength'),
+  OsdNameCharset:camWhy('cams.why.OsdNameCharset'),
+  BadField:'cams.why.badField'};
+$('saveCameras').addEventListener('click',function(){
+  for(var i=0;i<camRows.length;i++){
+    var r=camRows[i];
+    var w=tagWhy(r);
+    if(w){camSel=r.slot;fresh('cameras');verdict(function(){return tr('cams.notSaved',{why:tr(w[0],w[1])})},'bad','camVerdict');renderCameras();return;}
+  }
+  var body=camRows.map(function(r,i){
+    return 'name'+r.slot+'='+encodeURIComponent(r.name)+'&osd'+r.slot+'='+encodeURIComponent(r.osd)+'&rank'+r.slot+'='+(i+1);
+  }).join('&');
+  saveForm('cameras','/api/cameras',body,CAM_REASON,function(){camKey=null;});
+});
+
+/* ---- the page's one confirmation. A sheet named `name` has the ids <name>Modal, Apply and
+   Close, and where it has an opener, <name>Open and <name>Verdict. `onOpen` runs before the
+   sheet shows and may refuse it; opening it clears the opener's tab's verdicts. Apply posts
+   `url` with `body()` and runs `ok` on a landed request, or with no url runs `ok` at once;
+   `why` words a request that did not land. ---- */
+function confirmSheet(name,o){
+  var modal=$(name+'Modal'), go=$(name+'Apply'), opener=$(name+'Open'), tab=opener&&opener.closest('.screen');
+  function shut(){modal.classList.remove('show');}
+  function open(){ if(o.onOpen&&o.onOpen()===false) return; if(tab) fresh(tab.id); modal.classList.add('show'); }
+  if(opener) opener.addEventListener('click',open);
+  $(name+'Close').addEventListener('click',shut);
+  go.addEventListener('click',function(){
+    if(!o.url){ shut(); o.ok(); return; }
+    go.disabled=true;
+    postForm(o.url,o.body?o.body():'').catch(function(){return null}).then(function(j){
+      if(j&&j.ok) o.ok(j); else verdict(function(){return o.why(j)},'bad',name+'Verdict');
+      go.disabled=false; shut(); if(S) apply(S);
+    });
+  });
+  return open;
+}
+/* Removal destroys the stored association, so it is confirmed first. The slot
+   is taken when the sheet opens, so a list that moves under it removes the
+   camera the user read. */
+var removeSlot=0;
+confirmSheet('remove',{
+  onOpen:function(){ var r=selRow(); if(!r) return false; removeSlot=r.slot; $('removeText').textContent=tr('remove.ask',{name:camName(r),osd:r.osd}); },
+  url:'/api/cameras/remove', body:function(){ return 'slot='+removeSlot; },
+  ok:function(){ unsaved.cameras=false; camKey=null; camSel=null; verdict('remove.done','ok','removeVerdict'); },
+  why:function(j){ return notDone('notDone.removed',j); }});
+/* While a bind runs with a camera held, the sheet names the one disconnected for it,
+   by its name and label and never by where it is stored. */
+function released(slot){
+  if(!slot) return '';
+  var c=listEntry(slot);
+  return ' · '+tr('pair.released',{who:c?tr('pair.who',{name:camName(c),osd:c.osdName}):tr('pair.theCamera')});
+}
+/* A paired camera's model: the snapshot sends "" for a model this image has no row for. */
+function modelWord(m){ return m||tr('cams.model.unknown'); }
+/* A camera's model, and the mark a model the bridge does not support carries. */
+function unsupMark(){ return ' · <span class="warntext">'+tr('cams.unsupported')+'</span>'; }
+function modelHtml(c,name){ return esc(name)+(c.support==='Unsupported'?unsupMark():''); }
+/* The signal in words, not dBm: good at -65 dBm and better, fair down to -80, weak below. */
+function signalWord(rssi){ return tr(rssi>=-65?'pair.signal.good':rssi>=-80?'pair.signal.fair':'pair.signal.weak'); }
+function candSub(c){
+  return modelHtml(c,c.model)+(c.awake===false?' · '+tr('pair.asleep'):'')+' · '+signalWord(c.rssi);
+}
+var PAIR_OUT={BindFailed:'pair.out.BindFailed',BindTimeout:'pair.out.BindTimeout',UnsupportedModel:'pair.out.UnsupportedModel'};
+function renderSheet(){
+  var p=S.pair, dwell=p.dwellMs, binding=S.substate==='Pairing';
+  /* The sheet was opened for a new scan: until the snapshot shows that scan, what it carries is
+     the last bind's result, and that is not this sheet's. A refusal's note is about a request
+     the bind under way has overtaken. */
+  if(p.scan!=='Idle'||binding) sheetWait=false;
+  if(binding) sheetNote='';
+  var secs=Math.min(Math.round(p.elapsedMs/1000),Math.round(dwell/1000));
+  txt('scanClock',p.scan==='Idle'?'':tr('pair.clock',{n:secs}));
+  $('scanBar').style.width=(binding?100:Math.min(100,p.elapsedMs/dwell*100))+'%';
+  var status;
+  if(binding&&p.approving) status=tr('pair.approve',{name:bindingName||tr('pair.theCamera')})+released(p.released);
+  else if(binding) status=tr('pair.binding')+released(p.released);
+  else if(p.scan==='Scanning') status=tr('pair.scanning');
+  else if(p.scan==='Complete') status=tr('pair.complete',{n:p.candidates.length});
+  else status=tr(sheetWait?'pair.starting':p.outcome==='Paired'?'pair.paired':'pair.idle');
+  txt('scanStatus',status);
+  /* The rows are rebuilt only when the list changes, so a Pair button is not replaced under a press
+     at 5 Hz; the signal strength is updated in place. */
+  var key=p.candidates.map(function(c){return c.id+'|'+c.name+'|'+c.support}).join(',');
+  if(key!==rowsKey){
+    rowsKey=key;
+    $('candidates').innerHTML=p.candidates.map(function(c){
+      return '<div class="candidate"><div><strong>'+esc(c.name||c.model)+'</strong><div class="sub"></div></div>'
+        +'<button class="btn primary" data-id="'+esc(c.id)+'"'+(c.support==='Unsupported'?' disabled':'')+'>'+tr('pair.pair')+'</button></div>';
+    }).join('');
+  }
+  var subs=$('candidates').querySelectorAll('.sub');
+  /* Only on a change, as setHtml does: these rows outlive the snapshots. */
+  p.candidates.forEach(function(c,i){var h=candSub(c); if(subs[i].htmlOf!==h){subs[i].htmlOf=h;subs[i].innerHTML=h;}});
+  var own=say(sheetNote), note=own;
+  if(!note&&!binding&&!sheetWait&&p.scan==='Idle'){
+    var a=S.cameras.active, got=listEntry(p.slot);
+    /* The new camera by its name and goggles label; its slot is not shown. */
+    note=p.outcome==='Paired'?(!got?tr('pair.paired'):tr(a&&a.slot===p.slot?'pair.out.pairedActive':'pair.out.paired',{name:camName(got),osd:got.osdName}))
+      :trOf(PAIR_OUT,p.outcome,'');
+  }
+  if(!note&&p.scan==='Complete'&&!p.candidates.length) note=tr('pair.noneFound');
+  if(p.truncated) note=note?tr('sentences',{a:note,b:tr('pair.truncated')}):tr('pair.truncated');
+  txt('pairOutcome',note);$('pairOutcome').hidden=!note;
+  /* Scan Again once a scan has ended or a bind has failed. */
+  $('scanAgain').hidden=binding||sheetWait||!!own||!(p.scan==='Complete'||(p.scan==='Idle'&&!!PAIR_OUT[p.outcome]));
+  $('closePair').disabled=binding;
+  txt('closePair',tr(p.scan==='Idle'&&!binding?'common.close':'common.cancel'));
+}
+$('candidates').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-id]');
+  if(!b||b.disabled) return;
+  var id=b.getAttribute('data-id');
+  var c=S.pair.candidates.filter(function(x){return x.id===id})[0];
+  bindingName=c?(c.name||c.model):'';
+  /* One choice per list: the bridge discards the list when it takes the choice, so a second
+     tap could only be refused. */
+  each('#candidates button',function(x){x.disabled=true});
+  sheetNote='';postPair('/api/pair','id='+encodeURIComponent(id));
+});
+/* The Pair button and Scan Again start the scan the same way. */
+function startScan(){
+  sheetNote='';bindingName='';sheetOpen=true;sheetWait=true;rowsKey=null;$('pairModal').classList.add('show');
+  if(S) renderSheet();
+  postPair('/api/discovery/start');
+}
+$('pairBtn').addEventListener('click',function(){ fresh('cameras'); startScan(); });
+$('scanAgain').addEventListener('click',startScan);
+$('closePair').addEventListener('click',function(){
+  if(S.pair.scan!=='Idle') postPair('/api/discovery/close');
+  sheetOpen=false;sheetNote='';bindingName='';$('pairModal').classList.remove('show');
+});
+
+/* An edit to the Config form: `cfg` is the page's copy, shown until it is saved. */
+function cfgEdited(){unsaved.config=true;fresh('config');renderConfig();renderTabs();}
+/* @only standalone */
+/* ---- Config: the Settings group is a form. `cfg` is the page's copy of
+   the three fields while they are being edited; the snapshot replaces it only when nothing
+   is unsaved, as the Cameras rows do. One POST /api/config commits all three. ---- */
+var cfg={osdSend:true,ssid:'',cameraFunction:true,lazyStart:false};
+function renderConfig(){
+  if(!S) return;
+  renderConds('configConds','config');
+  if(!unsaved.config) cfg={osdSend:S.osdSend,ssid:S.network.ssid,cameraFunction:S.cameraFunction.on,lazyStart:S.lazyStart.on};
+  var busy=saving==='config';
+  /* Bridge: the pill is the STORED value; the switch is the form's. */
+  var f=S.cameraFunction;
+  drawSwitch('brSwitch',cfg.cameraFunction,busy);
+  /* Unavailable while the form has the bridge off. */
+  drawSwitch('lazySwitch',cfg.lazyStart,busy||!cfg.cameraFunction);
+  $('brPill').className='pill'+(f.on?' ok':''); txt('brPill',tr(f.on?'cfg.bridge.enabled':'cfg.bridge.off'));
+  var brWait=f.on!==f.atBoot||S.lazyStart.on!==S.lazyStart.atBoot;
+  txt('brWhen',tr(brWait?'cfg.nextStart.wait':'cfg.nextStart'));
+  $('brWhen').className='value'+(brWait?' warntext':'');
+  renderOsdCard(busy);
+  /* Setup network: this network keeps its name; the stored one is raised next time. */
+  var n=S.network, inp=$('ssidInput');
+  if(document.activeElement!==inp&&inp.value!==cfg.ssid) inp.value=cfg.ssid;
+  inp.disabled=busy;
+  var netWait=n.apUp&&n.ssid!==n.raised;
+  txt('netAddr',n.ip||'');
+  txt('netWhen',netWait?tr('cfg.net.next.wait',{ssid:n.raised}):tr('cfg.net.next'));
+  $('netWhen').className='value'+(netWait?' warntext':'');
+  $('saveConfig').disabled=!unsaved.config||busy;
+  renderFcCard();
+}
+function renderFcCard(){
+  var fc=S.fc, fv=fcView(fc);
+  txt('fcPill',fv.pill);
+  $('fcPill').className='pill'+(fv.tone?' '+fv.tone:'');
+  $('fcCard').className='card'+(fv.tone==='danger'?' danger-card':'');
+  var rows=[];
+  if(fv.known){
+    rows.push(['fc.family',fc.variant==='Other'?tr('fc.family.other',{families:S.fcSupported.join(tr('list.or'))}):fc.variant,fc.state==='UnsupportedVariant'?'dangertext':'']);
+    rows.push(['fc.version',fc.version,fc.state==='UnsupportedVersion'?'dangertext':'']);
+    rows.push(['fc.api',fc.api,'']);
+  }
+  if(fc.baud) rows.push(['fc.baud',num(fc.baud),'']);
+  setHtml('fcKv',rowsHtml(rows));
+}
+/* The OSD card. The pill says whether the FC can show the elements at all and
+   whether the STORED preference sends; the switch is the form's. */
+/* What each family's OSD tab calls the bridge's element. */
+var OSD_EL={Betaflight:'cfg.osd.el.Betaflight',INAV:'cfg.osd.el.INAV'};
+function renderOsdCard(busy){
+  var cap=S.fc.state==='Supported'&&S.fc.osdCapable, on=S.osdSend;
+  $('osdCard').className='card'+(cap?'':' warn-card');
+  $('osdPill').className='pill'+(!cap?' warn':on?' ok':''); txt('osdPill',tr(!cap?'cfg.osd.unavailable':on?'cfg.osd.sending':'cfg.osd.off'));
+  drawSwitch('osdSwitch',cfg.osdSend,busy);
+  var v=S.fc.variant, el=trOf(OSD_EL,v,tr('cfg.osd.slot'));
+  osdLabels(el);
+  /* The preview: the composer's strings, padded to the element's width. */
+  txt('osdPrev1',osdPad(S.osd.status)); txt('osdPrev2',osdPad(S.osd.media));
+  /* The FC-side instructions, one line: the bridge writes the text and the FC
+     places it. In Setup the two show what they show in flight, so the preview
+     is the flight view. */
+  var a={variant:esc(v),el:esc(el)};
+  setHtml('osdHint',!cap?tr(S.fc.state!=='Supported'?'cfg.osd.hint.noFc':'cfg.osd.hint.noElement',a)
+    :tr('cfg.osd.hint',a));
+}
+function osdPad(t){t=t||'';while(t.length<15) t+='·';return t;}
+$('osdSwitch').addEventListener('click',function(){ if(saving==='config'||!S) return; cfg.osdSend=!cfg.osdSend; cfgEdited(); });
+$('brSwitch').addEventListener('click',function(){ if(saving==='config'||!S) return; cfg.cameraFunction=!cfg.cameraFunction; cfgEdited(); });
+$('lazySwitch').addEventListener('click',function(){ if(saving==='config'||!S||!cfg.cameraFunction) return; cfg.lazyStart=!cfg.lazyStart; cfgEdited(); });
+$('ssidInput').addEventListener('input',function(e){ cfg.ssid=e.target.value; cfgEdited(); });
+var NET_WHY={SsidLength:'cfg.net.why.SsidLength',SsidCharset:'cfg.net.why.SsidCharset'};
+$('saveConfig').addEventListener('click',function(){
+  saveForm('config','/api/config','send='+(cfg.osdSend?'true':'false')+'&camera='+(cfg.cameraFunction?'true':'false')+'&lazy='+(cfg.lazyStart?'true':'false')+'&name='+encodeURIComponent(cfg.ssid),NET_WHY);
+});
+/* @end */
+/* @only receiver */
+/* ---- Config: one setting, saved by the bar and in force at the next start-up, and the
+   running firmware. `cfg` is the page's copy while it is edited, as the Cameras rows are. ---- */
+var cfg={lazyStart:false};
+function renderConfig(){
+  if(!unsaved.config) cfg.lazyStart=S.lazyStart.on;
+  var busy=saving==='config', wait=S.lazyStart.on!==S.lazyStart.atBoot;
+  drawSwitch('lazySwitch',cfg.lazyStart,busy);
+  txt('lazyWhen',tr(wait?'cfg.nextStart.wait':'cfg.nextStart'));
+  $('lazyWhen').className='value'+(wait?' warntext':'');
+  $('saveConfig').disabled=!unsaved.config||busy;
+  txt('swRunning',S.firmware+' · '+S.target);
+}
+$('lazySwitch').addEventListener('click',function(){ if(saving==='config'||!S) return; cfg.lazyStart=!cfg.lazyStart; cfgEdited(); });
+$('saveConfig').addEventListener('click',function(){ saveForm('config','/api/lazy','lazy='+(cfg.lazyStart?'true':'false')); });
+$('aboutOpen').addEventListener('click',function(){ if(S) openAbout(); });
+/* @end */
+
+/* ---- Config: Factory Reset, the one reset. The bridge erases and
+   then restarts; the session's substate says so to every client. ---- */
+function renderFactory(){
+  var r=S.substate==='FactoryReset';
+  $('factoryOpen').hidden=$('factoryHint').hidden=r;
+  $('factoryPill').hidden=$('factoryRow').hidden=$('factoryGone').hidden=!r;
+}
+confirmSheet('factory',{url:'/api/factory-reset',ok:function(){S.substate='FactoryReset';/* @only receiver */restartReceiver();/* @end */},why:function(j){
+  return !j?tr('reset.noReply')
+    :j.refused==='Busy'?notDone('notDone.reset',j)
+    :tr('reset.incomplete');
+}});
+
+/* @only receiver */
+/* The reset erases and restarts nothing; the restart is asked of ExpressLRS's own route.
+   Nothing answers after it, so the stream is closed first and the card says to join again. */
+function restartReceiver(){ streamOff(); fetch('/reboot',{method:'POST'}).catch(function(){}); }
+
+/* @end */
+/* @only standalone */
+/* ---- Config: the Software card. The update's state is the bridge's,
+   read from the snapshot and from each answer. The page adds how much of the file has left this
+   device, and that its own request never got an answer. ---- */
+/* `local` is a dictionary key, so a language switch words it again; FW_WHY gives its reason. */
+var fw={sending:false,pct:0,file:'',local:''};
+var FW_WHY={'fw.busy':'fw.busy.why','fw.interrupted':'fw.lost'};
+var FW_REASON={Write:'fw.reason.Write',Erase:'fw.reason.Erase',Read:'fw.reason.Read',Space:'fw.reason.Space',Size:'fw.reason.Size',Stream:'fw.reason.Stream',Md5:'fw.reason.Md5',MagicByte:'fw.reason.MagicByte',Activate:'fw.reason.Activate',NoPartition:'fw.reason.NoPartition',BadArgument:'fw.reason.BadArgument',Abort:'fw.reason.Abort',Decrypt:'fw.reason.Decrypt',Sign:'fw.reason.Sign',Sha256:'fw.reason.Sha256',Sha512:'fw.reason.Sha512',NoMemory:'fw.reason.NoMemory',Unknown:'fw.reason.Unknown',Interrupted:'fw.reason.Interrupted',Empty:'fw.reason.Empty'};
+var FW_PILL={idle:['fw.pill.idle',''],uploading:['fw.pill.uploading',' warn'],warning:['fw.pill.warning',' warn'],
+             failed:['fw.pill.failed',' danger'],restarting:['fw.pill.restarting',' ok']};
+function fwState(){
+  var u=S.update.state;
+  if(u==='Selected') return 'restarting';
+  if(fw.sending||u==='Receiving') return 'uploading';
+  if(u==='Warning') return 'warning';
+  if(u==='Failed'||fw.local) return 'failed';
+  return 'idle';
+}
+function renderFirmware(){
+  var st=fwState(), u=S.update, ver=esc(S.firmware), tgt=esc(S.target);
+  var running='<div class="row"><div class="label">'+tr('fw.running')+'</div><div class="value">'+ver+' · '+tgt+'</div></div>';
+  var h;
+  if(st==='idle') h=running+'<button class="btn full" data-fw="upload">'+tr('fw.upload')+'</button>'
+    +'<div class="sub">'+tr('fw.upload.note')+'</div>';
+  else if(st==='uploading') h=running
+    +'<div class="row"><div class="label">'+(fw.sending?tr('fw.uploading.file',{file:esc(fw.file)}):tr('fw.uploading'))+'</div><div class="value">'+(fw.sending?tr('fw.pct',{n:fw.pct}):'')+'</div></div>'
+    +(fw.sending?'<div class="progress"><div style="width:'+fw.pct+'%"></div></div>':'')
+    +'<div class="sub">'+tr('fw.uploading.note',{version:ver})+'</div>';
+  else if(st==='warning') h=running
+    +'<div class="row"><div class="label warntext">'+tr('fw.thisBridge')+'</div><div class="value">'+tgt+'</div></div>'
+    +'<div class="row"><div class="label warntext">'+tr('fw.uploaded')+'</div><div class="value mono">'+(u.candidate?esc(u.candidate):tr('fw.noTarget'))+'</div></div>'
+    +'<div class="sub">'+tr(u.candidate?'fw.warning.other':'fw.warning.unknown')+'</div>'
+    +'<div class="typeRow"><button class="btn primary" data-fw="cancel">'+tr('common.cancel')+'</button><button class="btn danger" data-fw="confirm">'+tr('fw.install')+'</button></div>';
+  else if(st==='failed') h=running
+    +'<div class="row"><div class="label warntext">'+tr('fw.pill.failed')+'</div><div class="value dangertext">'+esc(fw.local?tr(fw.local):trOf(FW_REASON,u.reason,u.reason))+'</div></div>'
+    +'<div class="sub">'+tr('sentences',{a:tr(fw.local?FW_WHY[fw.local]:'fw.failed.updater'),b:tr('fw.failed.note',{version:ver})})+'</div>'
+    +'<button class="btn full" data-fw="upload">'+tr('fw.retry')+'</button>';
+  else h='<div class="row"><div class="label">'+tr('reset.restarting')+'</div><div class="value oktext">'+tr(u.elrs?'fw.restart.elrs':'fw.restart.new')+'</div></div>'
+    +'<div class="sub">'+tr(u.elrs?'fw.restart.elrs.note':'fw.restart.new.note')+'</div>';
+  /* A standing statement where the hardware is ExpressLRS's. */
+  if(u.restore&&st!=='restarting') h+='<div class="sub">'+tr('fw.restore')+'</div>';
+  /* The link is the current-firmware state's; the update's four other presentations do not carry it. */
+  if(st==='idle') h+='<button class="linkbtn" type="button" data-fw="about">'+tr('fw.about')+'</button>';
+  $('fwPill').className='pill'+FW_PILL[st][1]; txt('fwPill',tr(FW_PILL[st][0]));
+  setHtml('fwBody',h);
+}
+function fwAnswer(j){ if(j&&j.state){ S.update=j; } renderFirmware(); }
+function fwSend(file){
+  fw.sending=true; fw.pct=0; fw.file=file.name; fw.local=''; renderFirmware();
+  var x=new XMLHttpRequest(), fd=new FormData();
+  x.open('POST','/api/update');
+  x.upload.onprogress=function(e){ if(e.lengthComputable){ fw.pct=Math.floor(100*e.loaded/e.total); renderFirmware(); } };
+  x.onload=function(){
+    fw.sending=false;
+    var j=null; try{ j=JSON.parse(x.responseText); }catch(e){}
+    if(x.status===409) fw.local='fw.busy';
+    else if(!j||!j.state) fw.local='fw.interrupted';
+    fwAnswer(j);
+  };
+  x.onerror=x.onabort=x.ontimeout=function(){ fw.sending=false; fw.local='fw.interrupted'; renderFirmware(); };
+  fd.append('firmware',file,file.name);
+  x.send(fd);
+}
+function pickFirmware(){ $('fwFile').value=''; $('fwFile').click(); }
+/* Unsaved edits may be lost, and the page's own sheet says so before the upload. */
+var askUnsaved=confirmSheet('unsaved',{ok:pickFirmware});
+$('fwBody').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-fw]'); if(!b) return;
+  var act=b.getAttribute('data-fw');
+  if(act==='upload'){ if(anyUnsaved()) askUnsaved(); else pickFirmware(); return; }
+  if(act==='about'){ openAbout(); return; }
+  b.disabled=true;
+  postForm('/api/update/'+act).then(fwAnswer).catch(function(){ b.disabled=false; });
+});
+$('fwFile').addEventListener('change',function(e){ var f=e.target.files&&e.target.files[0]; if(f) fwSend(f); });
+/* @end */
+
+/* ---- Config: About and licences. The sheet describes the running firmware,
+   never an uploaded image. The licence text is fetched from the bridge the first time it is
+   asked for, and kept. ---- */
+var licence='';
+function openAbout(){
+  $('aboutBuild').innerHTML='<div class="row"><div class="label">triklet</div><div class="value">'+esc(S.firmware)+'</div></div>'
+    +'<div class="row"><div class="label">'+tr('about.hardware')+'</div><div class="value">'+esc(S.target)+'</div></div>';
+  /* @only standalone */
+  $('aboutElrsRow').hidden=!S.update.restore;
+  /* @end */
+  $('aboutLic').hidden=true;
+  $('aboutModal').classList.add('show');
+}
+$('aboutClose').addEventListener('click',function(){$('aboutModal').classList.remove('show')});
+$('aboutLicBtn').addEventListener('click',function(){
+  var box=$('aboutLic');
+  if(!box.hidden){ box.hidden=true; return; }
+  box.hidden=false;
+  if(licence){ box.textContent=licence; return; }
+  box.textContent=tr('about.licence.reading');
+  fetch('/licence').then(function(r){ if(!r.ok) throw 0; return r.text(); })
+    .then(function(t){ licence=t; box.textContent=t; })
+    .catch(function(){ box.textContent=tr('about.licence.failed'); });
+});
+
+/* ---- the one snapshot: SSE at 5 Hz. A stream that opened and then fell silent raises no error
+   in the browser, so the page watches for it: with no frame for STALE_MS it polls, and says so
+   when nothing at all has been heard for twice that. A stream still silent after REOPEN_MS,
+   with the bridge answering polls, is reopened: no sooner, because that is how long the bridge
+   keeps a client it cannot reach (kSseAckTimeoutMs) and each reopen may leave it one. An upload
+   is left alone: it has the radio and its own verdict. ---- */
+var STALE_MS=3000, REOPEN_MS=15000, es=null, openedAt=0, frameAt=0, heardAt=0, polling=false, watching=0, superseded=false;
+function heard(s){heardAt=Date.now();$('lostBanner').hidden=true;apply(s);}
+function apply(s){S=s;renderHeader();/* @only standalone */renderCtlLine();renderStatus();/* @end */renderCameras();renderControls();renderConfig();/* @only standalone */renderFirmware();/* @end */renderFactory();renderTabs();/* @only standalone */pressExpiry();/* @end */}
+/* @only standalone */
+/* A press shown is taken down at PRESS_SHOW_MS by the page's own clock, frame or no frame. */
+function pressExpiry(){
+  clearTimeout(pressTimer);
+  var soon=-1;
+  for(var k in (S.monitor||{})){
+    var m=S.monitor[k];
+    if(m&&m.event){var left=PRESS_SHOW_MS-pressAge(m);if(left>=0&&(soon<0||left<soon))soon=left;}
+  }
+  if(soon>=0) pressTimer=setTimeout(function(){renderStatus();renderControls();pressExpiry();},soon+1);
+}
+/* @end */
+function openStream(){
+  if(!window.EventSource) return;
+  if(es) es.close();
+  openedAt=Date.now();
+  es=new EventSource('/events');
+  es.addEventListener('status',function(e){frameAt=Date.now();try{heard(JSON.parse(e.data));}catch(x){}});
+  /* The bridge serves one stream, the newest. This page lost it to another: it stops, so the
+     two do not take the stream from each other in turn, and says how to take it back. */
+  es.addEventListener('superseded',function(){superseded=true;streamOff();$('supersededBanner').hidden=false;});
+}
+/* An error answer (503) is no snapshot: the page keeps what it shows and the lost banner can come up. */
+function fetchStatus(){
+  var c=window.AbortController?new AbortController():null;
+  if(c) setTimeout(function(){c.abort()},STALE_MS);
+  return fetch('/api/status',{cache:'no-store',signal:c?c.signal:undefined})
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(s){heard(s);return true}).catch(function(){return false});
+}
+function watch(){
+  var now=Date.now(), quiet=now-Math.max(frameAt,openedAt);
+  if(quiet>STALE_MS/* @only standalone */&&!fw.sending/* @end */&&!polling){
+    polling=true;
+    fetchStatus().then(function(ok){
+      polling=false;
+      if(ok&&quiet>REOPEN_MS&&es&&es.readyState!==0) openStream();
+    });
+  }
+  $('lostBanner').hidden=/* @only standalone */fw.sending||/* @end */now-heardAt<=2*STALE_MS;
+}
+/* The markup's words, once everything they name is defined, before the first snapshot. */
+words();
+/* The stream and its watch, started here and stopped when another page takes the stream. A
+   page that lost it does not take it back, and a start that finds the watch already running
+   does nothing. The receiver's page also stops them on entering the ExpressLRS tab and before
+   a restart, and starts them again on leaving the tab; a start that finds the tab open does
+   nothing. The first snapshot is the stream's: the bridge sends a new stream the current one at
+   once, so the page does not ask for it a second time beside the stream. A browser without a
+   stream, or a stream that stays silent, is polled by the watch, as any silent stream is. */
+function streamOn(){
+  if(/* @only receiver */elrsOpen||/* @end */watching||superseded) return;
+  heardAt=Date.now();
+  openStream();watching=setInterval(watch,1000);
+}
+function streamOff(){
+  if(es){es.close();es=null;}
+  clearInterval(watching);watching=0;
+  $('lostBanner').hidden=true;
+}
+streamOn();
+window.addEventListener('resize',function(){if(S)renderControls()});
+/* The theme is this browser's, not the bridge's: nothing is sent and nothing is stored
+   on the board. Storage may be refused; the switch still works. */
+$('themeBtn').onclick=function(){var r=document.documentElement,light=r.getAttribute('data-theme')!=='light';if(light)r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');try{localStorage.setItem('cbTheme',light?'light':'dark')}catch(e){}};
+/* The tab's icon is the header's symbol, built from the same paths: no second copy in the
+   page and no request (/favicon.ico stays an empty 204). The tab strip follows the system's
+   theme, not the page's switch, so the strokes do too; the red stroke keeps its own colour. */
+(function(){var g=document.querySelector('.logo g');if(!g)return;
+var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -16 218 218"><style>svg{color:#000}@media(prefers-color-scheme:dark){svg{color:#fff}}</style>'+g.innerHTML+'</svg>';
+var l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(s);document.head.appendChild(l);})();
+})();
+</script>
+</body>
+</html>

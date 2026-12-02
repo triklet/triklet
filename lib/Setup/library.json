@@ -1,0 +1,5 @@
+{
+  "name": "Setup",
+  "dependencies": [{ "name": "Config" }, { "name": "Camera" }, { "name": "Controls" }, { "name": "FcLink" }, { "name": "Osd" }, { "name": "Diag" }, { "name": "Update" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

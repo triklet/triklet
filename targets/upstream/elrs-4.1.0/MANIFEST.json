@@ -1,0 +1,88 @@
+{
+  "//": "Written by scripts/pin_elrs.py -- DO NOT EDIT. The pin of the ExpressLRS release the targets compile against: each file is fetched from its origin into .cache/ and must match its sha256.",
+  "release": "4.1.0",
+  "commit": "a9d4a9cb5b5687c4c9d7e9e7fbdf44ad93651da6",
+  "tag": {
+    "repository": "https://github.com/ExpressLRS/ExpressLRS",
+    "ref": "4.1.0",
+    "raw": "https://raw.githubusercontent.com/ExpressLRS/ExpressLRS/a9d4a9cb5b5687c4c9d7e9e7fbdf44ad93651da6/"
+  },
+  "artifact": {
+    "name": "firmware.zip",
+    "sha256": "bb6f55e86c9231aee70a740f1fc536445c6d5030641cad3f7db4f38326615663",
+    "built_from": "a9d4a9cb5b5687c4c9d7e9e7fbdf44ad93651da6",
+    "url": "https://artifactory.expresslrs.org/ExpressLRS/a9d4a9cb5b5687c4c9d7e9e7fbdf44ad93651da6/firmware.zip"
+  },
+  "files": [
+    {
+      "path": "artifact/firmware/FCC/Unified_ESP32C3_2400_RX/partitions.bin",
+      "sha256": "0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7",
+      "source": "artifact",
+      "origin": "firmware/FCC/Unified_ESP32C3_2400_RX/partitions.bin"
+    },
+    {
+      "path": "artifact/firmware/FCC/Unified_ESP32C3_LR1121_RX/partitions.bin",
+      "sha256": "0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7",
+      "source": "artifact",
+      "origin": "firmware/FCC/Unified_ESP32C3_LR1121_RX/partitions.bin"
+    },
+    {
+      "path": "artifact/firmware/FCC/Unified_ESP32_2400_RX/partitions.bin",
+      "sha256": "0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7",
+      "source": "artifact",
+      "origin": "firmware/FCC/Unified_ESP32_2400_RX/partitions.bin"
+    },
+    {
+      "path": "artifact/firmware/hardware/RX/DIY C3 Super Mini 2400.json",
+      "sha256": "e504ee2e91049173cdef7d1aba8edbba5e9b15343ad857bb91320ec6a70fb39d",
+      "source": "artifact",
+      "origin": "firmware/hardware/RX/DIY C3 Super Mini 2400.json"
+    },
+    {
+      "path": "artifact/firmware/hardware/RX/Generic 2400 True Diversity PA.json",
+      "sha256": "eadbc127c4d77cfaa6c94be9db00ea89e033548fc86cfaad8a59ccd8ef4859de",
+      "source": "artifact",
+      "origin": "firmware/hardware/RX/Generic 2400 True Diversity PA.json"
+    },
+    {
+      "path": "artifact/firmware/hardware/RX/Generic C3 LR1121.json",
+      "sha256": "8905b4d0d3a09663a7c6047028986fa8c1e0d4228e94a33e3f75493bc5560b97",
+      "source": "artifact",
+      "origin": "firmware/hardware/RX/Generic C3 LR1121.json"
+    },
+    {
+      "path": "artifact/firmware/hardware/targets.json",
+      "sha256": "79f8dcf89fdf5aef9b105c4b813fe9cae3f3b052a452e9b22ac3c81923add838",
+      "source": "artifact",
+      "origin": "firmware/hardware/targets.json"
+    },
+    {
+      "path": "tag/src/lib/OPTIONS/hardware.cpp",
+      "sha256": "018cb89abf09a412e4c1aaad1390a189b8954201fdae9b35005cfbabcd252ace",
+      "source": "tag",
+      "origin": "src/lib/OPTIONS/hardware.cpp",
+      "git_blob": "b2c7f26d4a947642ec1ef094999d72c9815f9421"
+    },
+    {
+      "path": "tag/src/targets/common.ini",
+      "sha256": "28a8246c6dfc3232f5afaf4f648b2f055cc132cbd4f39e75f1dff1ff304d236c",
+      "source": "tag",
+      "origin": "src/targets/common.ini",
+      "git_blob": "cb124e1086fb69666959a139dd5d6f0e1e274487"
+    },
+    {
+      "path": "tag/src/targets/esp32-rx.ini",
+      "sha256": "d2591520a1734c08c804ba1a0db79bee1e418f3567ec4d12b3a6d2d9afe78779",
+      "source": "tag",
+      "origin": "src/targets/esp32-rx.ini",
+      "git_blob": "3f97e48dfbdbac281c046872963d0a97060df904"
+    },
+    {
+      "path": "tag/src/targets/esp32c3-rx.ini",
+      "sha256": "4fb63265146e6c659052f6c6b5e979763bfc82b8b53751ebd4fc2436a463272f",
+      "source": "tag",
+      "origin": "src/targets/esp32c3-rx.ini",
+      "git_blob": "e2f7f8fce142fc4e2c1fe97ebc099c4a430c6593"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+name: Feature request
+description: Something triklet should do, or a camera or board it should support.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The flight or the setup you have in mind, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Optional. Your idea of the behaviour, on the radio, the OSD or the Setup page.
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware
+      description: For a new camera or board, its exact model, and whether you can test on it.

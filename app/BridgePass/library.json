@@ -1,0 +1,13 @@
+{
+  "name": "BridgePass",
+  "dependencies": [
+    { "name": "CameraStack" },
+    { "name": "FcStage" },
+    { "name": "ControlsStage" },
+    { "name": "SetupStage" },
+    { "name": "Setup" },
+    { "name": "Config" },
+    { "name": "Osd" }
+  ],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

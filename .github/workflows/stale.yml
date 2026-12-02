@@ -1,0 +1,29 @@
+name: Close inactive issues
+
+# Nothing is marked stale by age: a maintainer labels an issue "closing", and
+# it closes after twelve days without activity. Pull requests are left alone.
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  close-issues:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@v10
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: 12
+          stale-issue-label: closing
+          close-issue-message: >-
+            Closed after twelve days without activity since it was labelled
+            closing. Comment to reopen the discussion.
+          days-before-pr-stale: -1
+          days-before-pr-close: -1

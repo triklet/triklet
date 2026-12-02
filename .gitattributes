@@ -1,0 +1,6 @@
+# gen_target.py writes LF and reads back for an exact comparison. Without this,
+# a Windows checkout hands CI CRLF headers, --check reports every target stale,
+# and the failure names the pin maps while having nothing to do with them.
+* text=auto eol=lf
+*.png binary
+*.bin binary

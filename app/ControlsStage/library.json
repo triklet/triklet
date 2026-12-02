@@ -1,0 +1,11 @@
+{
+  "name": "ControlsStage",
+  "dependencies": [
+    { "name": "Controls" },
+    { "name": "Config" },
+    { "name": "CameraStack" },
+    { "name": "SetupStage" },
+    { "name": "FcStage" }
+  ],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

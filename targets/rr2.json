@@ -1,0 +1,27 @@
+{
+    "//": "BAYCKRC RR2 -- an ExpressLRS product receiver, described by its vendored",
+    "//": "product mapping.",
+
+    "identity": "rr2",
+    "display_name": "BAYCKRC RR2",
+    "class": "elrs-derived",
+    "class_reason": "a BAYCKRC RR2 2.4 GHz receiver, shipped with the ExpressLRS bootloader, flash layout and flashing workflow",
+
+    "upstream": {
+        "release": "4.1.0",
+        "product": "bayckrc.rx_2400.rr2"
+    },
+
+    "geometry": {
+        "table": "c3_supermini_partitions.csv",
+        "elrs_compatible": true
+    },
+
+    "extensions": {
+        "indicator_level": 48,
+        "reserved_pins": {
+            "pins": [11, 12, 13, 14, 15, 16, 17, 18, 19],
+            "reason": "11-17 the ESP32-C3's SPI flash (VDD_SPI and SPI), never broken out; 18/19 carry the product mapping's serial1_rx/serial1_tx, a second UART this board wires and the bridge does not drive"
+        }
+    }
+}

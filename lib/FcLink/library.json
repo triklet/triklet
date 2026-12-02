@@ -1,0 +1,5 @@
+{
+  "name": "FcLink",
+  "dependencies": [{ "name": "Msp" }, { "name": "Controls" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

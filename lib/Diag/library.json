@@ -1,0 +1,5 @@
+{
+  "name": "Diag",
+  "dependencies": [{ "name": "FcLink" }, { "name": "Camera" }, { "name": "Config" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

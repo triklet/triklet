@@ -1,0 +1,5 @@
+{
+  "//": "Marks js/ as ES modules for the node test runner; the page has no build step.",
+  "private": true,
+  "type": "module"
+}

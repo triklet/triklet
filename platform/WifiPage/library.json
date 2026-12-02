@@ -1,0 +1,5 @@
+{
+  "name": "WifiPage",
+  "dependencies": [{ "name": "Rtos" }, { "name": "Setup" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

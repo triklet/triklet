@@ -1,0 +1,28 @@
+{
+    "//": "BETAFPV SuperD 2.4 -- BENCH ONLY. The same board as superd.json, with the",
+    "//": "receiver firmware still resident in the other slot (CB_MAINT_BENCH), so its",
+    "//": "geometry is the receiver's: ExpressLRS 4.1.0's own table.",
+
+    "identity": "superd_bringup",
+    "display_name": "BETAFPV SuperD (bench)",
+    "class": "elrs-derived",
+    "class_reason": "the bench SuperD, an ExpressLRS receiver with ExpressLRS resident beside the bench image",
+
+    "upstream": {
+        "release": "4.1.0",
+        "product": "betafpv.rx_2400.superd"
+    },
+
+    "geometry": {
+        "table": "superd_partitions.csv",
+        "elrs_compatible": true
+    },
+
+    "extensions": {
+        "reserved_pins": {
+            "pins": [6, 7, 8, 11, 16, 17],
+            "reason": "the PICO-D4's in-package flash, as superd.json"
+        },
+        "indicator_level": 48
+    }
+}

@@ -1,0 +1,4 @@
+{
+  "name": "Ota",
+  "dependencies": [{ "name": "Update" }]
+}

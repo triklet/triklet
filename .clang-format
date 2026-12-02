@@ -1,0 +1,6 @@
+BasedOnStyle: Microsoft
+IndentWidth: 4
+ColumnLimit: 0
+AllowShortFunctionsOnASingleLine: Inline
+AccessModifierOffset: -4
+SortIncludes: false

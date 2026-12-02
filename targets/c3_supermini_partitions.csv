@@ -1,0 +1,23 @@
+# The flash map for targets/c3_supermini_boot.json and targets/rr2.json, and the
+# c3_supermini env's by path (its target declares none). 4 MB, the
+# ESP32-C3's flash. The values are ExpressLRS 4.1.0's own for its ESP32-C3 receivers --
+# byte-identical across Unified_ESP32C3_2400_RX and Unified_ESP32C3_LR1121_RX, and to
+# the SuperD's -- and the target compiler checks them against each target's own build's
+# vendored partitions.bin (HRS 16.16.4). One table, because it is one upstream fact.
+# Chosen so the development board carries the production board's layout: a device keeps
+# the table it was flashed with for life, and an update writes an app slot and never
+# moves a boundary.
+#
+#   nvs       configuration (RES-10)
+#   otadata   which app slot boots
+#   app0/app1 two slots (UPD-06, UPD-07); RES-08's flash fit is against one, 0x1E0000
+#   spiffs    reserved, unused today
+#   coredump  a panic's core, for DIAG
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x5000,
+otadata,  data, ota,     0xe000,  0x2000,
+app0,     app,  ota_0,   0x10000, 0x1E0000,
+app1,     app,  ota_1,   0x1F0000,0x1E0000,
+spiffs,   data, spiffs,  0x3D0000,0x20000,
+coredump, data, coredump,0x3F0000,0x10000,

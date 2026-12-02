@@ -1,0 +1,12 @@
+# The PlatformIO the device builds are verified with. CI hands this file to pip
+# and to uv as their constraints (PIP_CONSTRAINT, UV_CONSTRAINT), so it holds
+# both the core we install and the one the platform installs into its own penv.
+#
+# pioarduino 55.03.312 installs `pioarduino>=6.2.0` into the penv, and its
+# nested IDF-library rebuild runs that core. PyPI's 6.2.0.post1 (2026-10-26)
+# reads as 6.2.0-post.1 to the platform's semver check, which sorts it below
+# 6.2.0, so the platform refuses its own core: "IncompatiblePlatform ... not
+# compatible with PlatformIO Core v6.2.0-post.1". Pinned until a platform
+# release reads the version right.
+platformio==6.2.0
+pioarduino==6.2.0

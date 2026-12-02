@@ -1,0 +1,5 @@
+{
+  "name": "Config",
+  "dependencies": [{ "name": "Camera" }, { "name": "Controls" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

@@ -1,0 +1,11 @@
+:root {
+  --triklet-red: #ff1a1a;
+  --triklet-black: #000000;
+  --triklet-white: #ffffff;
+  --triklet-dark: #111316;
+  --triklet-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --triklet-font-body: 400;
+  --triklet-font-ui: 500;
+  --triklet-font-heading: 600;
+  --triklet-font-display: 700;
+}
