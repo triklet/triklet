@@ -1,0 +1,60 @@
+name: Bug report
+description: triklet did something it should not, or did not do something it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From power-on, as exactly as you can. Say whether it happens every time.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: triklet version
+      description: Shown on the Setup page's Software card.
+    validations:
+      required: true
+  - type: input
+    id: receiver
+    attributes:
+      label: Receiver or board
+      placeholder: BETAFPV SuperD 2.4, ESP32-C3 Super Mini, ...
+    validations:
+      required: true
+  - type: input
+    id: fc
+    attributes:
+      label: Flight controller and firmware
+      placeholder: Mamba F722, INAV 8.0.1
+    validations:
+      required: true
+  - type: input
+    id: camera
+    attributes:
+      label: Camera and its firmware
+      placeholder: GoPro HERO12 Black, v02.32.00
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: What the Setup page and the OSD showed, and any screenshots, logs or a video of the OSD.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Wiring, the FC's port settings, what you already tried.

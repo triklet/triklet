@@ -1,0 +1,4 @@
+{
+  "name": "Store",
+  "dependencies": [{ "name": "Rtos" }, { "name": "Config" }]
+}

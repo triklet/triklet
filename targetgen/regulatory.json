@@ -1,0 +1,11 @@
+{
+  "rules": [
+    {"match": ["*2400*", "FM30*"],
+     "variants": {"LBT": "-DRegulatory_Domain_EU_CE_2400", "FCC": "-DRegulatory_Domain_ISM_2400"}},
+    {"match": ["*LR1121*"],
+     "variants": {"LBT": "-DRegulatory_Domain_EU_CE_2400 -DRegulatory_Domain_FCC_915",
+                  "FCC": "-DRegulatory_Domain_FCC_915"}},
+    {"match": ["*"],
+     "variants": {"FCC": "-DRegulatory_Domain_FCC_915"}}
+  ]
+}

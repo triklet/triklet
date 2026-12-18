@@ -1,0 +1,4 @@
+{
+  "name": "Serial",
+  "dependencies": [{ "name": "Msp" }, { "name": "WireBurst" }]
+}

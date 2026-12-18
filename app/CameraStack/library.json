@@ -1,0 +1,5 @@
+{
+  "name": "CameraStack",
+  "dependencies": [{ "name": "Camera" }, { "name": "Config" }, { "name": "Setup" }, { "name": "Diag" }, { "name": "Rtos" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

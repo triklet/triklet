@@ -1,0 +1,41 @@
+{
+    "identity": "s3_supermini",
+    "display_name": "ESP32-S3 Super Mini",
+    "class": "dedicated",
+    "class_reason": "a generic development board that never shipped with ExpressLRS and has no layout in the pinned release; its description is authored",
+
+    "upstream": {
+        "release": "4.1.0"
+    },
+
+    "hardware": {
+        "source": {
+            "documentation": "https://www.espboards.dev/esp32/esp32-s3-super-mini/",
+            "read": "2026-12-04",
+            "facts": "ESP32-S3FH4R2, 4 MB flash and 2 MB quad PSRAM in the package; UART0 TX GPIO43 and RX GPIO44; a WS2812 RGB LED on GPIO48, the red LED on the same pin, GRB in the page's example; no USB-UART bridge, the chip's own USB; GPIO33-37 brought out. The BOOT button's pin is not stated, GPIO0 being the processor's boot strap, and is read on the board with the LED's colour order"
+        },
+        "mcu": "esp32s3",
+        "board": "esp32-s3-devkitc-1",
+        "f_cpu": "240000000L",
+        "layout": {
+            "serial_rx": 44,
+            "serial_tx": 43,
+            "led_rgb": 48,
+            "led_rgb_isgrb": true,
+            "ledidx_rgb_status": [0],
+            "button": 0
+        }
+    },
+
+    "geometry": {
+        "table": "c3_supermini_partitions.csv"
+    },
+
+    "extensions": {
+        "indicator_level": 48,
+        "reserved_pins": {
+            "pins": [3, 19, 20, 26, 27, 28, 29, 30, 31, 32, 45, 46],
+            "reason": "3, 45 and 46 the ESP32-S3's other boot straps (0 is the Setup button); 19 and 20 its USB port, by which the board is flashed; 26-32 the in-package flash and PSRAM bus (datasheet-claimed). GPIO33-37 carry memory only on octal-PSRAM parts and are free here"
+        }
+    }
+}

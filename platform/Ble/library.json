@@ -1,0 +1,5 @@
+{
+  "name": "Ble",
+  "dependencies": [{ "name": "Rtos" }, { "name": "Camera" }, { "name": "Config" }, { "name": "Dji" }, { "name": "GoPro" }, { "name": "OsmoNano" }, { "name": "Rsdk" }, { "name": "CameraStack" }],
+  "build": { "unflags": "-std=gnu++11", "flags": "-std=gnu++2a" }
+}

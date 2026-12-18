@@ -1,0 +1,41 @@
+{
+    "identity": "s3_zero",
+    "display_name": "ESP32-S3-Zero",
+    "class": "dedicated",
+    "class_reason": "a generic development board that never shipped with ExpressLRS and has no layout in the pinned release; its description is authored",
+
+    "upstream": {
+        "release": "4.1.0"
+    },
+
+    "hardware": {
+        "source": {
+            "documentation": "https://www.waveshare.com/wiki/ESP32-S3-Zero",
+            "read": "2026-11-18",
+            "facts": "ESP32-S3FH4R2, 4 MB flash and 2 MB PSRAM in the package; the board marks TX GPIO43 and RX GPIO44; a WS2812 RGB LED on GPIO21; the BOOT button on GPIO0; no USB-UART bridge, the chip's own USB; GPIO33-37 not brought out, reserved for the PSRAM. The page does not state the LED's colour order; read on the board, it is RGB"
+        },
+        "mcu": "esp32s3",
+        "board": "esp32-s3-devkitc-1",
+        "f_cpu": "240000000L",
+        "layout": {
+            "serial_rx": 44,
+            "serial_tx": 43,
+            "led_rgb": 21,
+            "led_rgb_isgrb": false,
+            "ledidx_rgb_status": [0],
+            "button": 0
+        }
+    },
+
+    "geometry": {
+        "table": "c3_supermini_partitions.csv"
+    },
+
+    "extensions": {
+        "indicator_level": 48,
+        "reserved_pins": {
+            "pins": [3, 19, 20, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 45, 46],
+            "reason": "3, 45 and 46 the ESP32-S3's other boot straps (0 is the Setup button); 19 and 20 its USB port, by which the board is flashed; 26-32 the in-package flash and PSRAM bus (datasheet-claimed); 33-37 not brought out, reserved by the manufacturer for the PSRAM"
+        }
+    }
+}

@@ -1,0 +1,42 @@
+# Changelog
+
+Every release is listed here, newest first. The version is kept in `include/releaseVersion.h`, and a
+release is the tag `v<version>` on `main`. Each release on GitHub carries an image for every receiver
+the target generator can build; the README lists the boards that have been run on hardware.
+
+## 0.6.1 (2026-12-15)
+
+- Runs on the ESP32-S3: the ESP32-S3 Super Mini and the ESP32-S3-Zero, installed over USB from the
+  web flasher.
+- Fixes the firmware update through the flight controller's passthrough, which failed on 0.6.0.
+- Adds the hooks a host that shares the chip needs; the ExpressLRS fork shows them in use.
+- Names the C3 board "ESP32-C3 Super Mini" in the web flasher.
+- Asks INAV for its OSD again when the first request goes unanswered, so the OSD comes up on every boot.
+- Reconnects a camera that dropped the link without a refused first try, and keeps looking for cameras
+  after the Bluetooth stack restarts.
+- Setup page: a load cut off mid-way loads again at once instead of after a minute, the page reloads
+  cleanly while the live view runs, and a page opened in a second tab takes the live view over.
+- Keeps the page header in view on the ExpressLRS tab.
+- A host can read the flight controller's channel map, so a receiver that hosts the bridge counts the
+  Setup gesture on the sticks the flight controller sees. The bridge on its own never asks for it.
+- A host's own Setup page can carry the camera control and OSD switches.
+- On a receiver that hosts the bridge, the Setup page sets every control's type and channel, not only its
+  range. Detect Switch and the live check need the radio link, which is off while the page is open, so
+  they stay in the handset's Lua script.
+- The web flasher also installs triklet built into ExpressLRS on a receiver: through the flight
+  controller's passthrough, over UART, or as a file for the receiver's own Wi-Fi update page.
+- The web flasher reads the passthrough port that Betaflight 2025.12 and later name instead of
+  numbering, so an install through them no longer stops before it starts.
+
+## 0.6.0 (2026-12-03)
+
+The first public release.
+
+- Drives a GoPro, a DJI Osmo Nano or a DJI Osmo Action 6 over Bluetooth from the RC channels: record, camera mode and switch
+  camera, with the camera's own confirmed state drawn on the OSD.
+- Talks to Betaflight 2025.12.5 and later, and INAV 8.0.0 and later, over MSP.
+- Runs on ExpressLRS receiver hardware and on the ESP32-C3 Super Mini. The target generator builds an
+  image for every receiver in the pinned ExpressLRS release that the bridge can run on.
+- Setup is a web page the bridge serves from its own Wi-Fi access point, in English, Spanish and
+  Simplified Chinese.
+- Restores ExpressLRS on the receiver from Setup.
