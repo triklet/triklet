@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "ControlEvaluator.h"
+#include "StableLevel.h"
 
 class EdgePairEvaluator : public ControlEvaluator
 {
@@ -34,8 +35,7 @@ private:
 
     uint8_t aux_;
     RangeEvaluator range_;
-    PushButton enter_;
-    PushButton leave_;
+    StableLevel<bool> inRange_;
     MinInterval spacing_;
     ControlEvent entering_;
     ControlEvent leaving_;

@@ -22,6 +22,10 @@ PairingStart Pairing::start(const DiscoveryCandidate &candidate, uint32_t now)
         result_ = PairingOutcome::SetFull;
         return PairingStart::SetFull;
     }
+    if (cameraPairingWouldReplaceSet())
+    {
+        return PairingStart::SetUnread;
+    }
 
     CameraRecord r;
     r.model = candidate.identity.model;

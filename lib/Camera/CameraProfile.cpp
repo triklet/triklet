@@ -115,7 +115,7 @@ CameraModel cameraModelAdvertised(CameraMaker maker, uint32_t id)
     return CameraModel::Unknown;
 }
 
-static const char *cameraMakerName(CameraMaker maker)
+const char *cameraMakerName(CameraMaker maker)
 {
     switch (maker)
     {
@@ -127,11 +127,6 @@ static const char *cameraMakerName(CameraMaker maker)
         break;
     }
     return "";
-}
-
-const char *cameraShownName(const AdvertIdentity &id)
-{
-    return id.model != CameraModel::Unknown ? cameraModelName(id.model) : cameraMakerName(id.maker);
 }
 
 CameraSupport cameraSupportFor(CameraModel model)

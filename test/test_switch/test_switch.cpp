@@ -130,6 +130,42 @@ static void one_sample_on_either_side_is_not_an_edge()
                                      "a single sample on one side was read as a crossing");
 }
 
+static Counts oneSampleExcursion(uint16_t rest, uint16_t away)
+{
+    SwitchEvaluator e(config());
+    uint32_t t = 0;
+    feed(e, rest, 10, t);
+
+    Counts c = feed(e, away, 1, t);
+    c += feed(e, rest, 20, t);
+    return c;
+}
+
+static void a_one_sample_excursion_in_sends_nothing_on_the_return()
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, oneSampleExcursion(kLow, kHigh).total(),
+                                     "a one-sample excursion in sent an edge");
+}
+
+static void a_one_sample_excursion_out_sends_nothing_on_the_return()
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, oneSampleExcursion(kHigh, kLow).total(),
+                                     "a one-sample excursion out sent an edge");
+}
+
+static void two_samples_on_the_far_side_are_an_edge_each_way()
+{
+    SwitchEvaluator e(config());
+    uint32_t t = 0;
+    settleOutside(e, t);
+
+    TEST_ASSERT_EQUAL_UINT32(1, feed(e, kHigh, 2, t).enters);
+    feed(e, kHigh, 10, t);
+    TEST_ASSERT_EQUAL_UINT32(1, feed(e, kLow, 2, t).leaves);
+    feed(e, kLow, 10, t);
+    TEST_ASSERT_EQUAL_UINT32(1, feed(e, kHigh, 2, t).enters);
+}
+
 static void a_second_enter_inside_the_minimum_interval_is_discarded_not_deferred()
 {
     SwitchEvaluator e(config());
@@ -406,6 +442,9 @@ int main(int, char **)
     RUN_TEST(leaving_is_one_leave_and_staying_out_sends_nothing_more);
     RUN_TEST(each_cycle_is_another_pair);
     RUN_TEST(one_sample_on_either_side_is_not_an_edge);
+    RUN_TEST(a_one_sample_excursion_in_sends_nothing_on_the_return);
+    RUN_TEST(a_one_sample_excursion_out_sends_nothing_on_the_return);
+    RUN_TEST(two_samples_on_the_far_side_are_an_edge_each_way);
     RUN_TEST(a_second_enter_inside_the_minimum_interval_is_discarded_not_deferred);
     RUN_TEST(an_on_then_off_inside_the_interval_sends_the_start_and_loses_the_stop);
     RUN_TEST(the_opposite_edge_is_sent_once_the_window_has_passed);

@@ -181,6 +181,34 @@ void telemetry_comes_out_in_the_order_pushed()
     TEST_ASSERT_FALSE(link.takeTelemetry(t));
 }
 
+void telemetry_left_by_a_link_the_loop_gave_up_is_not_read_as_the_next_ones()
+{
+    CameraLink link;
+    live(link);
+    link.pushTelemetry(CameraTelemetry::Field::Recording, 1, 0);
+    link.disconnect();
+    link.connecting();
+    link.dial(link.attempt());
+    TEST_ASSERT_TRUE(link.adopt());
+    link.pump();
+    link.pushTelemetry(CameraTelemetry::Field::Recording, 0, 0);
+    CameraTelemetry t;
+    TEST_ASSERT_TRUE(link.takeTelemetry(t));
+    TEST_ASSERT_EQUAL_UINT32(0, t.value);
+    TEST_ASSERT_FALSE(link.takeTelemetry(t));
+}
+
+void telemetry_left_by_a_link_the_camera_task_dropped_is_discarded()
+{
+    CameraLink link;
+    live(link);
+    link.pushTelemetry(CameraTelemetry::Field::BatteryPercent, 80, 0);
+    link.drop(CameraLinkEvent::Lost);
+    link.pump();
+    CameraTelemetry t;
+    TEST_ASSERT_FALSE(link.takeTelemetry(t));
+}
+
 void a_report_the_loop_had_no_room_for_is_counted()
 {
     CameraLink link;
@@ -215,6 +243,8 @@ int main(int, char **)
     RUN_TEST(a_post_that_never_left_fails_at_once);
     RUN_TEST(a_refusal_raised_on_a_held_link_leaves_it_held);
     RUN_TEST(telemetry_comes_out_in_the_order_pushed);
+    RUN_TEST(telemetry_left_by_a_link_the_loop_gave_up_is_not_read_as_the_next_ones);
+    RUN_TEST(telemetry_left_by_a_link_the_camera_task_dropped_is_discarded);
     RUN_TEST(a_report_the_loop_had_no_room_for_is_counted);
     RUN_TEST(a_write_answers_for_the_command_its_op_carries);
     return UNITY_END();

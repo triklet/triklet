@@ -123,6 +123,30 @@ void a_build_below_the_floor_polls_nothing_at_all()
     TEST_ASSERT_EQUAL_UINT32(0, r.fc.requestCount(MSP_RC));
 }
 
+void an_unsupported_build_still_drains_the_wire_for_other_protocols()
+{
+    struct Counter : MspOutOfFrameSink
+    {
+        uint32_t bytes = 0;
+        void feed(uint8_t) override { bytes++; }
+    } sink;
+
+    Rig r;
+    r.msp.setOutOfFrameSink(&sink);
+    r.fc.beBetaflight(25, 12, 4);
+    r.run(1000);
+    TEST_ASSERT_EQUAL(FcState::UnsupportedVersion, r.link.state());
+    const uint32_t asked = r.fc.requestCount(MSP_API_VERSION);
+
+    const uint8_t stray[] = {0xA5, 0x01, 0x02, 0x03};
+    mspWire.push(stray, sizeof(stray));
+    r.run(r.now + 50);
+
+    TEST_ASSERT_EQUAL_UINT32(sizeof(stray), sink.bytes);
+    TEST_ASSERT_EQUAL(FcState::UnsupportedVersion, r.link.state());
+    TEST_ASSERT_EQUAL_UINT32(asked, r.fc.requestCount(MSP_API_VERSION));
+}
+
 void the_capability_probe_runs_only_after_the_version_floor()
 {
     Rig r;
@@ -1039,6 +1063,7 @@ int main(int, char **)
     RUN_TEST(the_api_major_is_the_second_byte_of_the_reply);
     RUN_TEST(an_unsupported_variant_polls_nothing_at_all);
     RUN_TEST(a_build_below_the_floor_polls_nothing_at_all);
+    RUN_TEST(an_unsupported_build_still_drains_the_wire_for_other_protocols);
     RUN_TEST(the_capability_probe_runs_only_after_the_version_floor);
     RUN_TEST(an_inav_with_the_programming_framework_is_osd_capable);
     RUN_TEST(an_inav_that_refuses_the_probe_keeps_control_and_loses_the_osd);

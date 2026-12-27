@@ -24,7 +24,7 @@ void NanoDriver::localAddress(const uint8_t addr[6])
 }
 
 NanoDriver::NanoDriver()
-    : seq_(0), identifier_(), paramPushAt_(0),
+    : seq_(0), pendingSeq_(0), identifier_(), paramPushAt_(0),
       subMode_(DumlPhotoSubMode::Unknown), dial_(0xFF), subWanted_(DumlPhotoSubMode::Unknown),
       session_(Session::None),
       pairingDeadline_(0)
@@ -182,6 +182,13 @@ void NanoDriver::handleFrame(const DumlFrame &f, uint32_t now)
         {
             return;
         }
+        if (!dumlPairingApproved(f.payload, f.payloadLen))
+        {
+            const uint8_t answer = f.payloadLen >= 1 ? f.payload[0] : 0;
+            diag().noteRefusal(LinkDiag::Refusal::Refused, kDumlIdPairingApproval, answer, now);
+            lose(CameraLinkEvent::Failed);
+            return;
+        }
         uint8_t frame[16];
         uint16_t n = 0;
         if (!dumlBuildPairingApproval(seq_++, frame, sizeof frame, n) ||
@@ -255,6 +262,10 @@ void NanoDriver::handleFrame(const DumlFrame &f, uint32_t now)
             return;
         }
         if (!dumlIsResponse(f.flags))
+        {
+            return;
+        }
+        if (f.seq != pendingSeq_)
         {
             return;
         }
@@ -341,14 +352,14 @@ bool NanoDriver::sendRecordFrame(bool on)
 {
     uint8_t frame[32];
     uint16_t n = 0;
-    return dumlBuildRecord(on, seq_++, frame, sizeof frame, n) && write(frame, n, kDumlIdRecord, Frame::Command);
+    return dumlBuildRecord(on, commandSeq(), frame, sizeof frame, n) && write(frame, n, kDumlIdRecord, Frame::Command);
 }
 
 bool NanoDriver::sendShootPhoto()
 {
     uint8_t frame[32];
     uint16_t n = 0;
-    return dumlBuildShootPhoto(seq_++, frame, sizeof frame, n) && write(frame, n, kDumlIdShootPhoto, Frame::Command);
+    return dumlBuildShootPhoto(commandSeq(), frame, sizeof frame, n) && write(frame, n, kDumlIdShootPhoto, Frame::Command);
 }
 
 void NanoDriver::pushMode(uint8_t src)
@@ -369,14 +380,14 @@ bool NanoDriver::sendDial(uint8_t code)
 {
     uint8_t frame[32];
     uint16_t n = 0;
-    return dumlBuildSetMode(code, seq_++, frame, sizeof frame, n) && write(frame, n, kDumlIdSetMode, Frame::Command);
+    return dumlBuildSetMode(code, commandSeq(), frame, sizeof frame, n) && write(frame, n, kDumlIdSetMode, Frame::Command);
 }
 
 bool NanoDriver::sendSubMode(DumlPhotoSubMode sub)
 {
     uint8_t frame[32];
     uint16_t n = 0;
-    return dumlBuildPhotoSubMode(sub == DumlPhotoSubMode::Burst, seq_++, frame, sizeof frame, n) &&
+    return dumlBuildPhotoSubMode(sub == DumlPhotoSubMode::Burst, commandSeq(), frame, sizeof frame, n) &&
            write(frame, n, kDumlIdPhotoSubMode, Frame::Command);
 }
 

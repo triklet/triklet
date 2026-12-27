@@ -18,11 +18,16 @@ inline void rtosSleepMs(uint32_t ms)
     vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
-[[noreturn]] inline void rtosPark(RtosWord<bool> &parked)
+[[noreturn]] inline void rtosPark()
 {
-    parked.set(true);
     for (;;)
     {
         vTaskDelay(portMAX_DELAY);
     }
+}
+
+[[noreturn]] inline void rtosPark(RtosWord<bool> &parked)
+{
+    parked.set(true);
+    rtosPark();
 }

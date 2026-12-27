@@ -155,6 +155,7 @@ enum class SetupRefusal : uint8_t
     NotScanning,
     KeyStoreFull,
     CameraFunctionOff,
+    SetUnread,
 };
 
 inline const char *setupRefusalName(SetupRefusal r)
@@ -177,6 +178,8 @@ inline const char *setupRefusalName(SetupRefusal r)
         return "KeyStoreFull";
     case SetupRefusal::CameraFunctionOff:
         return "CameraFunctionOff";
+    case SetupRefusal::SetUnread:
+        return "SetUnread";
     }
     return "?";
 }
@@ -205,6 +208,7 @@ enum class RouteError : uint8_t
     IncompleteForm,
     NotPublished,
     NoMemory,
+    Stopped,
 };
 
 inline const char *routeErrorName(RouteError e)
@@ -221,6 +225,8 @@ inline const char *routeErrorName(RouteError e)
         return "NotPublished";
     case RouteError::NoMemory:
         return "NoMemory";
+    case RouteError::Stopped:
+        return "Stopped";
     }
     return "?";
 }

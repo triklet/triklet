@@ -44,13 +44,7 @@ public:
 
     bool take(Record &out) { return q_.receive(out, 0); }
 
-    void discard()
-    {
-        Record r;
-        while (q_.receive(r, 0))
-        {
-        }
-    }
+    void discard() { q_.discard(); }
 
 private:
     CameraQueue<Record, Depth> q_;

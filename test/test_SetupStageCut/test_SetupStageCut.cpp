@@ -9,6 +9,7 @@
 #include "ScriptedKeyStore.h"
 #include "SetupApply.h"
 #include "SetupStage.h"
+#include "SnapshotPublish.h"
 #include "StoreSeed.h"
 
 namespace
@@ -20,6 +21,7 @@ uint32_t now = 1000;
 
 ConfigRuntime runtime;
 Diagnostics conditions;
+uint8_t hostMaxAux = ControlSample::kMaxAux;
 
 void pass()
 {
@@ -30,6 +32,7 @@ void pass()
         SnapshotSources src;
         src.mode = BridgeMode::Setup;
         src.target = "native";
+        src.maxAux = hostMaxAux;
         (void)setupStagePublish(now, src, conditions);
     }
 }
@@ -131,6 +134,26 @@ static void a_pass_without_a_request_filters_nothing()
     TEST_ASSERT_EQUAL_UINT8(1, filtered);
 }
 
+static void a_save_past_the_host_s_channels_is_refused()
+{
+    hostMaxAux = 8;
+    for (uint32_t t = 0; t <= kSnapshotPublishMs; t += kPassMs)
+        pass();
+    TEST_ASSERT_TRUE(published().find("\"maxAux\":8,") != std::string::npos);
+    SetupRequest r;
+    r.kind = SetupRequest::Kind::SaveControls;
+    r.controls = ControlsFields::of(runtime.document().bridge);
+    r.controls.record.aux = 9;
+    SetupReply reply = apply(r);
+    TEST_ASSERT_FALSE(reply.ok());
+    TEST_ASSERT_EQUAL((int)ConfigReason::AuxOutOfRange, (int)reply.verdict.reason);
+
+    r.controls.record.aux = 8;
+    TEST_ASSERT_TRUE(apply(r).ok());
+    TEST_ASSERT_EQUAL_UINT8(8, runtime.document().bridge.record.aux);
+    hostMaxAux = ControlSample::kMaxAux;
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -138,5 +161,6 @@ int main()
     RUN_TEST(the_document_keeps_every_other_key);
     RUN_TEST(the_filter_runs_before_a_request_is_applied);
     RUN_TEST(a_pass_without_a_request_filters_nothing);
+    RUN_TEST(a_save_past_the_host_s_channels_is_refused);
     return UNITY_END();
 }

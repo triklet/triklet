@@ -80,6 +80,11 @@ ExpressLRS fork) carries the same change, and the two copies are identical apart
 - The deflated path's 32 KB output window and its 11 KB inflator state are taken from the heap at a
   deflated begin, before `Update`'s own buffers, and a begin that cannot have both answers
   `ESP_NO_MEMORY` (`0xCA`, added to `stub_flasher.h`'s error list) with nothing written.
+- `handle_flash_begin()` gives up an `Update` still open from an attempt the host abandoned, which
+  upstream leaves open so that every retry before a power cycle appends to it, and answers a
+  `Update.begin()` that fails: `ESP_NO_MEMORY` with no error code, `ESP_TOO_MUCH_DATA` for an
+  image larger than the slot, `ESP_FAILED_SPI_OP` otherwise. Upstream ignores the result and
+  answers success.
 - A reply of `ESP_NO_MEMORY` restarts through the same path as a finished session, so the bridge
   comes back on its running image.
 

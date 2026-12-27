@@ -84,9 +84,9 @@ jobs:
       - name: The target generator's suite
         run: python -m unittest discover -s targetgen -p "test_*.py"
       - name: The installation page's suite
-        run: node --test web-flasher/test/test_flasher.mjs
+        run: node --test web-flasher/test/test_flasher.mjs web-flasher/test/test_page.mjs web-flasher/test/test_integrated.mjs web-flasher/test/test_assemble.mjs
       - name: The Setup page's suite
-        run: node --test web/test/test_overlap.mjs
+        run: node --test web/test/test_overlap.mjs web/test/test_aux.mjs
       - name: Generated targets match the pinned model and the target files
         run: python scripts/gen_target.py --check
       - name: Generated web assets match web/
@@ -101,7 +101,6 @@ jobs:
 
   core2:
     runs-on: ubuntu-latest
-    needs: [native-tests]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -173,7 +172,7 @@ jobs:
 
   targetgen-builds:
     runs-on: ubuntu-latest
-    needs: [native-tests, targetgen-catalogue]
+    needs: [targetgen-catalogue]
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -220,7 +219,7 @@ jobs:
 
   firmware:
     runs-on: ubuntu-latest
-    needs: [targetgen-builds]
+    needs: [native-tests, targetgen-builds]
     timeout-minutes: 10
     permissions:
       contents: write

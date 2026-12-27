@@ -36,6 +36,8 @@ SetupRefusal CameraRequests::pair(bool functionOn, CameraScan &scan, Pairing &pa
         return SetupRefusal::NotServed;
     case PairingStart::KeyStoreFull:
         return SetupRefusal::KeyStoreFull;
+    case PairingStart::SetUnread:
+        return SetupRefusal::SetUnread;
     }
     return SetupRefusal::NotServed;
 }

@@ -1,5 +1,5 @@
 import {AssemblyError, FORMAT, assemble, uid} from './assemble.js';
-import {byMakerThenName, fileSlug, imageChip, partsLayout} from './protocol.js';
+import {baseName, byMakerThenName, fileSlug, imageChip, partsLayout} from './protocol.js';
 
 const KIND = 'triklet-elrs';
 const SCHEMA = 1;
@@ -112,7 +112,7 @@ export function installPlan(pick, image, data) {
     const sized = family.parts.map((p) => (p.file === family.file ? {...p, size: image.length} : p));
     const layout = partsLayout({product_name: product.product_name, parts: sized, file: family.file});
     if (layout.problem) return layout;
-    const boot = layout.parts.find((p) => p.file.split('/').pop() === 'bootloader.bin');
+    const boot = layout.parts.find((p) => baseName(p.file) === 'bootloader.bin');
     if (!boot || boot.address !== BOOTLOADER_AT[family.mcu]) {
         return {problem: `The firmware list does not put ${product.product_name}'s bootloader where an ` +
             `${family.mcu} starts from.`};
@@ -120,7 +120,7 @@ export function installPlan(pick, image, data) {
     const parts = layout.parts.map((p) => ({file: p.file, address: p.address,
         data: p.file === family.file ? image : data.get(p.file)}));
     const missing = parts.find((p) => !p.data);
-    if (missing) return {problem: `The page has no ${missing.file.split('/').pop()} for ${product.product_name}.`};
+    if (missing) return {problem: `The page has no ${baseName(missing.file)} for ${product.product_name}.`};
     return {parts};
 }
 

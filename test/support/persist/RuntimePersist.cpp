@@ -19,3 +19,8 @@ bool cameraMakeRoomForBond(const CameraRecord &record)
 {
     return persistRuntime->makeRoomForBond(record);
 }
+
+bool cameraPairingWouldReplaceSet()
+{
+    return persistRuntime->pairingWouldReplaceStoredSet();
+}

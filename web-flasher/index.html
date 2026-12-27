@@ -38,8 +38,12 @@
 <main class="wrap">
 <p class="eyebrow">Install</p>
 <h1>Install triklet</h1>
-<p class="lead">Installs triklet on an ExpressLRS receiver or on a board of its own, or updates a triklet
-  bridge. The page only reads the flight controller and never changes it.</p>
+<p class="lead">Installs triklet in your ExpressLRS receiver or on dedicated hardware, or updates
+  triklet. The page only reads the flight controller and never changes it.</p>
+<p id="no-serial" class="notice" hidden>This browser can't connect to USB devices. <span id="no-serial-do">Use
+  Chrome or Edge on a computer.</span><span data-product="bridge"> Or use Wi-Fi: download the file here and upload it
+  on a spare ExpressLRS receiver's Wi-Fi page, or on the Setup page of a board that already runs triklet.</span><span data-product="integrated" hidden> Or use Wi-Fi: download the
+  file here and upload it on the receiver's ExpressLRS Wi-Fi page.</span></p>
 
 <ol class="progress" id="progress" aria-label="Progress">
   <li data-n="1">Connect</li>
@@ -48,7 +52,7 @@
   <li data-n="4">Verify</li>
 </ol>
 
-<div id="problem" class="problem" role="alert" hidden>
+<div id="problem" class="problem" role="alert" tabindex="-1" hidden>
   <h2>Stopped</h2>
   <p id="problem-what"></p>
   <p><strong>What to do:</strong> <span id="problem-do"></span></p>
@@ -59,21 +63,21 @@
   <h2>Choose how to install</h2>
   <fieldset class="product">
     <legend>What to install</legend>
-    <label><input type="radio" name="product" value="bridge" checked> triklet bridge, on a board of its own or
-      in place of a receiver's ExpressLRS</label>
-    <label><input type="radio" name="product" value="integrated"> triklet in an ExpressLRS receiver: the
-      receiver keeps its link and carries triklet beside it</label>
+    <label><input type="radio" name="product" value="bridge" checked> triklet on dedicated hardware: an ESP32 board,
+      or a spare ExpressLRS receiver that runs triklet in place of ExpressLRS</label>
+    <label><input type="radio" name="product" value="integrated"> triklet in your ExpressLRS receiver: the
+      receiver keeps its RC link and runs triklet beside it</label>
   </fieldset>
   <div class="paths">
-    <button id="path-fc" class="primary">Betaflight / INAV passthrough</button>
+    <button id="path-fc">Betaflight / INAV passthrough <span class="tag">Recommended</span></button>
     <p>Updates triklet, or installs it on an ExpressLRS receiver, over the flight controller's USB port, with
-      the board wired to the flight controller.</p>
+      the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span> wired to the flight controller.</p>
     <button id="usb-start" data-product="bridge">Direct USB</button>
     <p data-product="bridge">ESP32-C3 Super Mini, ESP32-S3 Super Mini and ESP32-S3-Zero only: flashes the board
       directly over its own USB port.</p>
     <button id="uart-start">UART</button>
-    <p>Flashes through a flash dongle (a USB-UART adapter) wired to the board's pads<span data-product="integrated"
-      hidden>, or the receiver's own USB port if it has one</span>. Everything the board starts from is written.</p>
+    <p>Flashes through a flash dongle (a USB-UART adapter) wired to the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span>'s pads<span data-product="integrated"
+      hidden>, or the receiver's own USB port if it has one</span>. Everything the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span> starts from is written.</p>
     <button id="wifi-start">Wi-Fi</button>
     <p>Saves a firmware file to load through the current firmware's web UI.</p>
   </div>
@@ -83,7 +87,7 @@
   <h2>Connect the flight controller</h2>
   <p class="note">Before you start, in the Betaflight or INAV Configurator:</p>
   <ol>
-    <li>On the Ports tab, find the UART the receiver is wired to.</li>
+    <li>On the Ports tab, find the UART the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span> is wired to.</li>
     <li data-product="bridge">Turn <strong>every function off</strong> on that UART: no Serial RX, no MSP. Leave
       its MSP rate at 115200.</li>
     <li data-product="bridge">Save and Reboot, then <strong>close the Configurator</strong> so the USB port is
@@ -91,7 +95,7 @@
     <li data-product="integrated" hidden>Leave <strong>Serial RX on</strong> for that UART, with the receiver
       set to CRSF, as it is for flying.</li>
     <li data-product="integrated" hidden><strong>Close the Configurator</strong> so the USB port is free.</li>
-    <li>Plug in the battery: USB alone may not power the receiver.</li>
+    <li>Plug in the battery: USB alone may not power the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span>.</li>
   </ol>
   <div class="actions">
     <button id="connect" class="primary">Connect</button>
@@ -144,8 +148,8 @@
     <p id="manifest-none" class="notice" hidden>The firmware list could not be loaded, so there is nothing to
       flash. Reload the page.</p>
   </div>
-  <p class="note" data-product="bridge">Flash asks the receiver what it is and checks it against the board before
-    writing. From then on the flight controller only forwards bytes, and it needs a power cycle afterwards.</p>
+  <p class="note" data-product="bridge">Flash asks the board what it is and checks it against the one you chose
+    before writing. From then on the flight controller only forwards bytes, and it needs a power cycle afterwards.</p>
   <div class="actions">
     <button id="flash" class="primary">Flash</button>
     <button id="cancel">Cancel</button>
@@ -178,7 +182,7 @@
 </section>
 
 <section class="step" id="step-mismatch" hidden>
-  <h2>Check the board</h2>
+  <h2>Check the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span></h2>
   <p class="fc"><span>Found</span> <strong id="device-line"></strong></p>
   <p id="mismatch-text" class="notice"></p>
   <p class="note">Nothing has been written. The flight controller is forwarding: after Cancel, power-cycle it
@@ -197,8 +201,8 @@
 </section>
 
 <section class="step" id="step-done" hidden>
-  <h2>Written</h2>
-  <p id="done-line" class="good"></p>
+  <h2>Written, not yet confirmed</h2>
+  <p id="done-line"></p>
   <ol>
     <li>Unplug the USB cable and the battery, then plug them back in. triklet starts.</li>
     <li data-product="bridge">To check it, leave the UART with no function and press Verify. This costs one more
@@ -216,15 +220,16 @@
   <ol data-product="bridge">
     <li>Unwire the board from the flight controller. Wire a USB-UART adapter to it: the adapter's TX to the
       board's RX, its RX to the board's TX, and ground and 5 V.</li>
-    <li>Hold the board's boot button, or bridge its boot pad to ground, while you plug the adapter into this
+    <li>Hold the board's boot button, or short its boot pad to ground, while you plug the adapter into this
       computer; then release it.</li>
-    <li>Choose the board, then press Install and pick the adapter's port.</li>
+    <li>Choose the board, then press Install and pick the adapter's port. An ESP32-C3 Super Mini, ESP32-S3 Super Mini or ESP32-S3-Zero is under
+      Generic.</li>
   </ol>
   <ol data-product="integrated" hidden>
     <li>Unwire the receiver from the flight controller. Wire a USB-UART adapter to it: the adapter's TX to the
       receiver's RX, its RX to the receiver's TX, and ground and 5 V. A receiver with its own USB port needs no
       adapter: use its port.</li>
-    <li>Hold the receiver's boot button, or bridge its boot pad to ground, while you plug the adapter (or the
+    <li>Hold the receiver's boot button, or short its boot pad to ground, while you plug the adapter (or the
       receiver) into this computer; then release it.</li>
     <li>Choose the receiver and press Next, set its options, then press Install and pick the port.</li>
   </ol>
@@ -245,7 +250,7 @@
   <p class="note" data-product="integrated" hidden>Install writes everything the receiver starts from. Without
     an erase the receiver keeps its bind, its settings and its camera pairings, and a hardware file saved on its
     own page still stands in for the receiver's layout.</p>
-  <p class="note">Full chip erase clears everything the board keeps between installs first: its settings, its
+  <p class="note">Full chip erase clears everything the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span> keeps between installs first: its settings, its
     bind and its camera pairings.</p>
   <div class="actions">
     <button id="uart-act" class="primary">Install</button>
@@ -256,9 +261,10 @@
 <section class="step" id="step-wifi" hidden>
   <h2>Wi-Fi</h2>
   <ol data-product="bridge">
-    <li>Choose the board, then press Download: the page saves its firmware, checked against the list.</li>
+    <li>Choose the board, then press Download: the page saves its firmware, checked against the list. An ESP32-C3 Super Mini, ESP32-S3 Super Mini or ESP32-S3-Zero is under
+      Generic.</li>
     <li>Join the device's own Wi-Fi network and open its page. An ExpressLRS receiver raises its network after
-      a minute powered without a link; a triklet bridge raises it in Setup.</li>
+      a minute powered without a link; triklet on dedicated hardware raises it in Setup.</li>
     <li>Upload the file there: in ExpressLRS's update section, or with Upload firmware on Setup's Software
       card.</li>
   </ol>
@@ -278,9 +284,10 @@
       Reload the page.</p>
   </div>
   <div id="wifi-receiver" data-product="integrated" hidden></div>
-  <p class="note">Only the firmware is replaced. An ExpressLRS receiver of the board you chose takes the file
-    with no question. If it says <em>Targets Mismatch</em>, the file is for other hardware, or the receiver's
-    ExpressLRS names its hardware differently: check the board you chose before choosing Flash Anyway.</p>
+  <p id="wifi-saved" class="good" role="status" hidden></p>
+  <p class="note">Only the firmware is replaced. ExpressLRS takes the file with no question when it is for the
+    hardware it runs on. If it says <em>Targets Mismatch</em>, the file is for other hardware, or that ExpressLRS
+    names its hardware differently: check the <span data-product="bridge">board</span><span data-product="integrated" hidden>receiver</span> you chose before choosing Flash Anyway.</p>
   <div class="actions">
     <button id="wifi-act" class="primary">Download</button>
     <button id="wifi-cancel">Cancel</button>

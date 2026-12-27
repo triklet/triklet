@@ -47,7 +47,7 @@ bool ssidChar(char c)
 }
 
 Verdict checkControl(const ControlConfig &c, ControlAction action, ConfigField field,
-                     uint16_t enabledModes)
+                     uint16_t enabledModes, uint8_t savedAux, uint8_t maxAux)
 {
     if (!knownKind(c.kind))
     {
@@ -61,7 +61,7 @@ Verdict checkControl(const ControlConfig &c, ControlAction action, ConfigField f
     {
         return refuse(field, ConfigReason::KindNotPermittedForAction);
     }
-    if (c.aux > ControlSample::kMaxAux)
+    if (!ConfigValidate::auxAllowed(c.aux, savedAux, maxAux))
     {
         return refuse(field, ConfigReason::AuxOutOfRange);
     }
@@ -133,9 +133,7 @@ Verdict checkControlsReachable(const ConfigDocument &doc, const ConfigDocument *
     return Verdict();
 }
 
-} // namespace
-
-Verdict ConfigValidate::checkDocument(const ConfigDocument &doc)
+Verdict checkAgainst(const ConfigDocument &doc, const ConfigDocument *stored, uint8_t maxAux)
 {
     if (doc.bridge.enabledModes == 0)
     {
@@ -150,7 +148,8 @@ Verdict ConfigValidate::checkDocument(const ConfigDocument &doc)
     for (uint8_t i = 0; i < kControlActions; i++)
     {
         const ControlAction a = (ControlAction)i;
-        const Verdict v = checkControl(controlOf(doc.bridge, a), a, kControlFields[i], modes);
+        const uint8_t savedAux = stored != nullptr ? controlOf(stored->bridge, a).aux : 0;
+        const Verdict v = checkControl(controlOf(doc.bridge, a), a, kControlFields[i], modes, savedAux, maxAux);
         if (!v.ok)
             return v;
     }
@@ -234,10 +233,17 @@ Verdict ConfigValidate::checkDocument(const ConfigDocument &doc)
     return Verdict();
 }
 
-Verdict ConfigValidate::check(const ConfigDocument &doc, const PairSet &paired,
-                              const ConfigDocument *stored)
+} // namespace
+
+Verdict ConfigValidate::checkDocument(const ConfigDocument &doc)
 {
-    Verdict v = checkDocument(doc);
+    return checkAgainst(doc, nullptr, ControlSample::kMaxAux);
+}
+
+Verdict ConfigValidate::check(const ConfigDocument &doc, const PairSet &paired,
+                              const ConfigDocument *stored, uint8_t maxAux)
+{
+    Verdict v = checkAgainst(doc, stored, maxAux);
     if (!v.ok)
     {
         return v;

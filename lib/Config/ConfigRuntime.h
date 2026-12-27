@@ -33,7 +33,11 @@ public:
 
     Verdict check(const ConfigDocument &doc) const;
 
+    void limitAux(uint8_t maxAux) { maxAux_ = maxAux; }
+
     CommitResult commit(const ConfigDocument &doc);
+
+    bool pairingWouldReplaceStoredSet() const;
 
     bool persistPaired(CameraRecord &record);
 
@@ -49,6 +53,7 @@ public:
 
 private:
     void landed(const ConfigDocument &doc);
+    void deleteOrphanBonds(Reconciliation &found);
 
     uint8_t entriesByRank(const CameraConfig *out[kCameraSlots]) const;
 
@@ -59,4 +64,6 @@ private:
     Reconciliation reconciliation_;
     bool pending_;
     bool commitOwed_;
+    bool pairsKnown_;
+    uint8_t maxAux_;
 };

@@ -174,7 +174,9 @@ Every step that stops says what it saw and what the user does next.
 
 The page shows boards, never an image's name: a bridge is named by the boards its image serves. The log, folded
 under the steps, keeps the image names, hashes and bytes; Copy to clipboard copies it, headed by the time and the
-browser, for an issue. The look is the website's: its tokens, type, logo and buttons, dark by default with the
+browser, for an issue. It never holds a hash of a receiver's assembled image, its MD5 lines from esptool-js
+included, nor its flash discriminator: that image carries the binding phrase, which a hash would let anyone with
+the log guess offline. The look is the website's: its tokens, type, logo and buttons, dark by default with the
 same theme switch.
 
 ## Tested on
@@ -214,3 +216,4 @@ The bridge:
 | `test/test_flasher.mjs` | `node --test web-flasher/test/test_flasher.mjs` |
 | `test/test_assemble.mjs`, `test/assemble_vectors.json` | `node --test web-flasher/test/test_assemble.mjs`: `assemble.js` against the vectors `targetgen/assemble_vectors.py` writes (GENERATED, do not edit) |
 | `test/test_integrated.mjs` | `node --test web-flasher/test/test_integrated.mjs`: `integrated.js`, its assembly check on the same vectors |
+| `test/test_page.mjs`, `test/page_harness.mjs` | `node --test web-flasher/test/test_page.mjs`: `index.html` with `app.js`, driven through a small DOM and a fake port that plays the FC and the device |

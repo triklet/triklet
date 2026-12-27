@@ -191,18 +191,28 @@ static void one_sample_past_the_boundary_is_not_a_crossing()
                                      "a single sample past the boundary was read as a crossing");
 }
 
+static void a_one_sample_excursion_sends_nothing_on_the_return()
+{
+    SelectorEvaluator e(config());
+    uint32_t t = 0;
+    settleLow(e, t);
+    feed(e, kHigh, 10, t);
+
+    Counts c = feed(e, kLow, 1, t);
+    c += feed(e, kHigh, 20, t);
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, c.total(), "a one-sample excursion re-sent the region's mode");
+}
+
 static void a_second_crossing_of_the_same_sense_inside_the_interval_is_discarded()
 {
     SelectorEvaluator e(config());
     uint32_t t = 0;
     settleLow(e, t);
 
-    Counts c;
-    c += feed(e, kHigh, 2, t);
-    c += feed(e, kLow, 1, t);
-    c += feed(e, kHigh, 2, t);
-
-    TEST_ASSERT_EQUAL_UINT32_MESSAGE(1, c.photo,
+    TEST_ASSERT_EQUAL_UINT32(1, feed(e, kHigh, 2, t).photo);
+    feed(e, kLow, 2, t);
+    const Counts back = feed(e, kHigh, 2, t);
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, back.photo,
                                      "a second upward crossing inside the minimum interval was commanded");
 
     const Counts after = feed(e, kHigh, 20, t);
@@ -531,6 +541,19 @@ static void a_passage_through_the_middle_for_one_sample_commands_nothing_there()
     TEST_ASSERT_EQUAL_UINT32(1, c.burst);
 }
 
+static void a_one_sample_excursion_from_the_middle_sends_nothing_on_the_return()
+{
+    SelectorEvaluator e(config(true, kLower, 1, kVPB, kUpper));
+    uint32_t t = 0;
+    feed(e, kPos[1], 10, t);
+
+    Counts c = feed(e, kPos[2], 1, t);
+    c += feed(e, kPos[1], 20, t);
+    c += feed(e, kPos[0], 1, t);
+    c += feed(e, kPos[1], 20, t);
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, c.total(), "a one-sample excursion re-sent the middle mode");
+}
+
 static void the_reverse_order_puts_video_at_the_top()
 {
     SelectorEvaluator e(config(false, kLower, 1, kVPB, kUpper));
@@ -635,6 +658,7 @@ int main(int, char **)
     RUN_TEST(orientation_swaps_which_mode_each_region_commands);
     RUN_TEST(a_region_event_never_names_other);
     RUN_TEST(one_sample_past_the_boundary_is_not_a_crossing);
+    RUN_TEST(a_one_sample_excursion_sends_nothing_on_the_return);
     RUN_TEST(a_second_crossing_of_the_same_sense_inside_the_interval_is_discarded);
     RUN_TEST(a_sweep_inside_the_interval_commands_the_first_region_only);
     RUN_TEST(a_sweep_outside_the_interval_commands_both_regions);
@@ -654,6 +678,7 @@ int main(int, char **)
     RUN_TEST(three_modes_are_three_regions_each_commanding_its_mode_on_entry);
     RUN_TEST(a_flick_across_both_boundaries_commands_only_the_region_it_lands_in);
     RUN_TEST(a_passage_through_the_middle_for_one_sample_commands_nothing_there);
+    RUN_TEST(a_one_sample_excursion_from_the_middle_sends_nothing_on_the_return);
     RUN_TEST(the_reverse_order_puts_video_at_the_top);
     RUN_TEST(each_boundary_carries_its_own_hysteresis);
     RUN_TEST(two_of_three_modes_are_two_regions_whichever_two);

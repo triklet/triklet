@@ -115,6 +115,7 @@ const SetupSnapshot &SnapshotGatherer::gather(const SnapshotSources &src, const 
     s.update = src.update != nullptr ? *src.update : UpdateStatus();
     s.cameraFunctionAtBoot = src.cameraFunctionAtBoot;
     s.lazyStartAtBoot = src.lazyStartAtBoot;
+    s.maxAux = src.maxAux;
     s.conditions = conditions;
     return s;
 }

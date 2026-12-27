@@ -234,6 +234,97 @@ static void the_load_in_two_halves_ends_where_begin_does()
     TEST_ASSERT_EQUAL(whole.reconciledChangePending(), split.reconciledChangePending());
 }
 
+static void a_pair_store_reset_deletes_no_bond()
+{
+    const PairSet paired = onePairedGoPro();
+    TEST_ASSERT_TRUE(seedInService(paired, ConfigDefaults::make(paired)));
+    keys.add(paired.records[0].bond, paired.records[0].bondLen);
+    blobs.failBootLoad(kPairKeyA, kPairKeyB);
+
+    ConfigRuntime rt;
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Reset, rt.pairResult());
+    TEST_ASSERT_EQUAL_UINT8(0, rt.reconciliation().orphanBonds);
+    TEST_ASSERT_EQUAL_UINT8(1, keys.bondCount());
+
+    ConfigRuntime next;
+    next.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Ok, next.pairResult());
+    TEST_ASSERT_FALSE(next.reconciliation().integrityLost(1));
+}
+
+static const uint8_t kDocumentKeys[] = {kPairKeyA, kPairKeyB, kConfigKeyA, kConfigKeyB};
+
+static void a_pair_read_that_fails_once_loads_on_the_second()
+{
+    const PairSet paired = onePairedGoPro();
+    TEST_ASSERT_TRUE(seedInService(paired, ConfigDefaults::make(paired)));
+    TEST_ASSERT_TRUE(keys.add(paired.records[0].bond, paired.records[0].bondLen));
+    const CameraRecord orphan = boundAt(20);
+    TEST_ASSERT_TRUE(keys.add(orphan.bond, orphan.bondLen));
+    blobs.failNextRead(kPairKeyA);
+    blobs.failNextRead(kPairKeyB);
+
+    ConfigRuntime rt;
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Ok, rt.pairResult());
+    TEST_ASSERT_EQUAL_UINT8(1, rt.pairs().records[0].slot);
+    TEST_ASSERT_EQUAL_MEMORY(paired.records[0].bond, rt.pairs().records[0].bond, kCameraBondBytes);
+    TEST_ASSERT_EQUAL_UINT8(1, rt.reconciliation().orphanBonds);
+    TEST_ASSERT_FALSE(keys.holds(orphan.bond, orphan.bondLen));
+    TEST_ASSERT_EQUAL_UINT8(1, rt.bondCount());
+}
+
+static void a_config_read_that_fails_once_loads_on_the_second()
+{
+    PairSet none;
+    ConfigDocument saved = ConfigDefaults::make(none);
+    copyBounded(saved.bridge.setupSsid, "Kept", kSetupSsidChars);
+    TEST_ASSERT_TRUE(seedInService(none, saved));
+    ConfigRuntime clean;
+    clean.begin();
+    blobs.failNextRead(kConfigKeyA);
+    blobs.failNextRead(kConfigKeyB);
+
+    ConfigRuntime rt;
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Ok, rt.configResult());
+    TEST_ASSERT_EQUAL_STRING("Kept", rt.document().bridge.setupSsid);
+    TEST_ASSERT_EQUAL_UINT32(clean.configGeneration(), rt.configGeneration());
+    TEST_ASSERT_FALSE(rt.reconciledChangePending());
+}
+
+static void a_blank_store_is_read_once_and_loads_the_defaults()
+{
+    ConfigRuntime rt;
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Blank, rt.pairResult());
+    TEST_ASSERT_EQUAL(LoadResult::Blank, rt.configResult());
+    const PairSet none;
+    TEST_ASSERT_TRUE(sameConfig(ConfigDefaults::make(none), rt.document()));
+    for (uint8_t key : kDocumentKeys)
+    {
+        TEST_ASSERT_EQUAL_UINT16(1, blobs.reads(key));
+    }
+}
+
+static void unusable_keys_still_load_reset_after_the_second_read()
+{
+    for (uint8_t key : kDocumentKeys)
+    {
+        TEST_ASSERT_TRUE(placeJunk(key));
+    }
+
+    ConfigRuntime rt;
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Reset, rt.pairResult());
+    TEST_ASSERT_EQUAL(LoadResult::Reset, rt.configResult());
+    for (uint8_t key : kDocumentKeys)
+    {
+        TEST_ASSERT_EQUAL_UINT16(2, blobs.reads(key));
+    }
+}
+
 static void one_corrupted_snapshot_is_degraded_not_reset()
 {
     PairSet none;
@@ -568,6 +659,72 @@ static void a_full_key_store_that_keeps_its_orphan_has_no_room()
     TEST_ASSERT_EQUAL_UINT8(7, rt.bondCount());
 }
 
+static void bootPastAFullSetWithAResetPairLoad(ConfigRuntime &rt, uint8_t paired)
+{
+    ConfigRuntime before;
+    before.begin();
+    pairThrough(before, paired);
+    blobs.failBootLoad(kPairKeyA, kPairKeyB);
+    rt.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Reset, rt.pairResult());
+}
+
+static void a_full_key_store_after_a_pair_reset_gives_up_nothing()
+{
+    ConfigRuntime rt;
+    bootPastAFullSetWithAResetPairLoad(rt, kCameraSlots);
+
+    TEST_ASSERT_FALSE(rt.makeRoomForBond(candidateOf(CameraModel::GoPro)));
+    TEST_ASSERT_EQUAL_UINT8(kCameraSlots, rt.bondCount());
+}
+
+static void a_pairing_after_a_pair_reset_leaves_the_set_unknown()
+{
+    ConfigRuntime rt;
+    bootPastAFullSetWithAResetPairLoad(rt, kCameraSlots - 1);
+    TEST_ASSERT_TRUE(placeJunk(kPairKeyA));
+    TEST_ASSERT_TRUE(placeJunk(kPairKeyB));
+    CameraRecord r = boundAt(kCameraSlots);
+    TEST_ASSERT_TRUE(keys.add(r.bond, r.bondLen));
+    TEST_ASSERT_TRUE(rt.persistPaired(r));
+
+    TEST_ASSERT_FALSE(rt.makeRoomForBond(candidateOf(CameraModel::GoPro)));
+    TEST_ASSERT_EQUAL_UINT8(kCameraSlots, rt.bondCount());
+    rt.reconcileBonds();
+    TEST_ASSERT_EQUAL_UINT8(kCameraSlots, rt.bondCount());
+}
+
+static void a_pairing_after_a_failed_read_keeps_the_stored_set()
+{
+    ConfigRuntime rt;
+    bootPastAFullSetWithAResetPairLoad(rt, 2);
+    CameraRecord r = boundAt(3);
+    TEST_ASSERT_FALSE(rt.persistPaired(r));
+
+    ConfigRuntime next;
+    next.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Ok, next.pairResult());
+    TEST_ASSERT_TRUE(next.pairs().records[0].used());
+    TEST_ASSERT_TRUE(next.pairs().records[1].used());
+    TEST_ASSERT_FALSE(next.pairs().records[2].used());
+}
+
+static void only_an_unread_set_that_reads_now_would_be_replaced()
+{
+    ConfigRuntime rt;
+    bootPastAFullSetWithAResetPairLoad(rt, 2);
+    TEST_ASSERT_TRUE(rt.pairingWouldReplaceStoredSet());
+
+    ConfigRuntime read;
+    read.begin();
+    TEST_ASSERT_EQUAL(LoadResult::Ok, read.pairResult());
+    TEST_ASSERT_FALSE(read.pairingWouldReplaceStoredSet());
+
+    TEST_ASSERT_TRUE(placeJunk(kPairKeyA));
+    TEST_ASSERT_TRUE(placeJunk(kPairKeyB));
+    TEST_ASSERT_FALSE(rt.pairingWouldReplaceStoredSet());
+}
+
 static void a_camera_that_keeps_its_own_key_needs_no_room()
 {
     ConfigRuntime rt;
@@ -855,6 +1012,11 @@ int main(int, char **)
     RUN_TEST(a_storage_failure_leaves_the_previous_document);
     RUN_TEST(an_empty_key_store_reports_every_pairing_unusable);
     RUN_TEST(the_load_in_two_halves_ends_where_begin_does);
+    RUN_TEST(a_pair_store_reset_deletes_no_bond);
+    RUN_TEST(a_pair_read_that_fails_once_loads_on_the_second);
+    RUN_TEST(a_config_read_that_fails_once_loads_on_the_second);
+    RUN_TEST(a_blank_store_is_read_once_and_loads_the_defaults);
+    RUN_TEST(unusable_keys_still_load_reset_after_the_second_read);
     RUN_TEST(one_corrupted_snapshot_is_degraded_not_reset);
     RUN_TEST(the_first_camera_commits_its_record_then_its_entry);
     RUN_TEST(a_pair_record_that_does_not_commit_pairs_nothing);
@@ -870,6 +1032,10 @@ int main(int, char **)
     RUN_TEST(a_key_store_below_its_ceiling_has_room_and_is_left_alone);
     RUN_TEST(a_full_key_store_gives_up_its_orphans_and_has_room);
     RUN_TEST(a_full_key_store_that_keeps_its_orphan_has_no_room);
+    RUN_TEST(a_full_key_store_after_a_pair_reset_gives_up_nothing);
+    RUN_TEST(a_pairing_after_a_pair_reset_leaves_the_set_unknown);
+    RUN_TEST(a_pairing_after_a_failed_read_keeps_the_stored_set);
+    RUN_TEST(only_an_unread_set_that_reads_now_would_be_replaced);
     RUN_TEST(a_camera_that_keeps_its_own_key_needs_no_room);
     RUN_TEST(the_set_follows_a_saved_order_and_names);
     RUN_TEST(geometry_from_before_the_fixed_axis_loads_and_is_judged_only_when_edited);

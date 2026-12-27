@@ -135,6 +135,7 @@ void setupStageUpdate(uint32_t now, const ControlSample *sample)
     if (gSession->requests.receive(taken, 0))
     {
         gApplied = true;
+        gRuntime->limitAux(gSession->page.snapshot().maxAux);
         if (gCut.filter != nullptr)
         {
             gCut.filter(taken, gRuntime->document().bridge);

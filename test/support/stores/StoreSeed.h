@@ -7,7 +7,7 @@ inline bool seedInService(const PairSet &paired, const ConfigDocument &doc)
 {
     PairStore pairs(kPairKeyA, kPairKeyB);
     ConfigStore configs(kConfigKeyA, kConfigKeyB);
-    const ConfigAgainstPaired gate = {&paired, nullptr};
+    const ConfigAgainstPaired gate = {&paired, nullptr, ControlSample::kMaxAux};
     for (int i = 0; i < 2; i++)
     {
         if (!pairs.commit(paired, PairValidate::check).ok() || !configs.commit(doc, gate).ok())
@@ -16,6 +16,12 @@ inline bool seedInService(const PairSet &paired, const ConfigDocument &doc)
         }
     }
     return true;
+}
+
+inline bool placeJunk(uint8_t key)
+{
+    const uint8_t junk[16] = {0};
+    return blobWrite(key, junk, sizeof(junk));
 }
 
 inline PairSet onePairedGoPro()

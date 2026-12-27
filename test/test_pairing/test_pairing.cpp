@@ -584,6 +584,27 @@ static void a_key_store_that_stays_full_refuses_before_anything_is_released()
     TEST_ASSERT_EQUAL_UINT8(7, r.set.count());
 }
 
+static void a_pairing_that_would_replace_an_unread_set_is_refused_at_start()
+{
+    {
+        Rig before;
+        before.bind();
+        TEST_ASSERT_EQUAL(PairingOutcome::Paired, before.pairing.outcome());
+    }
+    blobs.failBootLoad(kPairKeyA, kPairKeyB);
+    Rig r;
+    TEST_ASSERT_EQUAL(LoadResult::Reset, r.runtime.pairResult());
+
+    TEST_ASSERT_EQUAL(PairingStart::SetUnread, r.pairing.start(candidate(0x90), r.now));
+    TEST_ASSERT_FALSE(r.pairing.busy());
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, r.drv.connects, "the camera was asked");
+    TEST_ASSERT_FALSE(r.bracketed());
+
+    const PairSet next = r.reloadedPairs();
+    TEST_ASSERT_TRUE(next.records[0].used());
+    TEST_ASSERT_FALSE(next.records[1].used());
+}
+
 static void a_camera_that_leaves_no_key_binds_with_the_key_store_full()
 {
     TwoModelRig r;
@@ -789,6 +810,7 @@ int main(int, char **)
     RUN_TEST(a_candidate_no_driver_in_the_image_serves_is_refused);
     RUN_TEST(a_full_key_store_with_a_slot_free_is_cleared_and_the_bind_runs);
     RUN_TEST(a_key_store_that_stays_full_refuses_before_anything_is_released);
+    RUN_TEST(a_pairing_that_would_replace_an_unread_set_is_refused_at_start);
     RUN_TEST(a_camera_that_leaves_no_key_binds_with_the_key_store_full);
     RUN_TEST(an_approval_given_inside_the_wait_pairs_the_camera);
     RUN_TEST(an_approval_never_given_times_out_at_thirty_seconds);

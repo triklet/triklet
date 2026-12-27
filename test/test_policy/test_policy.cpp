@@ -98,11 +98,40 @@ static void a_press_inside_the_minimum_interval_is_discarded_not_deferred()
     feed(p, kLow, 2, t);
 
     uint32_t presses = feed(p, kHigh, 2, t);
-    presses += feed(p, kLow, 1, t);
+    presses += feed(p, kLow, 2, t);
     presses += feed(p, kHigh, 2, t);
     TEST_ASSERT_EQUAL_UINT32(1, presses);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, feed(p, kHigh, 20, t),
                                      "a discarded press was delivered later");
+}
+
+static void a_one_sample_dip_while_held_is_not_a_second_press()
+{
+    ControlPolicy p(config());
+    uint32_t t = 0;
+    feed(p, kLow, 2, t);
+    TEST_ASSERT_EQUAL_UINT32(1, feed(p, kHigh, 2, t));
+    feed(p, kHigh, 20, t);
+
+    uint32_t presses = 0;
+    for (int i = 0; i < 5; i++)
+    {
+        presses += feed(p, kLow, 1, t);
+        presses += feed(p, kHigh, 10, t);
+    }
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, presses, "a one-sample dip re-armed a held Trigger");
+}
+
+static void a_two_sample_release_re_arms()
+{
+    ControlPolicy p(config());
+    uint32_t t = 0;
+    feed(p, kLow, 2, t);
+    TEST_ASSERT_EQUAL_UINT32(1, feed(p, kHigh, 2, t));
+    feed(p, kHigh, 20, t);
+
+    feed(p, kLow, 2, t);
+    TEST_ASSERT_EQUAL_UINT32(1, feed(p, kHigh, 2, t));
 }
 
 static void leaving_the_range_does_not_spend_the_minimum_interval()
@@ -290,6 +319,8 @@ int main(int, char **)
     RUN_TEST(each_re_entry_is_another_press);
     RUN_TEST(a_press_inside_the_minimum_interval_is_discarded_not_deferred);
     RUN_TEST(leaving_the_range_does_not_spend_the_minimum_interval);
+    RUN_TEST(a_one_sample_dip_while_held_is_not_a_second_press);
+    RUN_TEST(a_two_sample_release_re_arms);
     RUN_TEST(the_first_qualified_sample_inside_the_range_is_not_a_press);
     RUN_TEST(an_unqualified_first_sample_establishes_nothing);
     RUN_TEST(every_re_baseline_path_behaves_identically);

@@ -8,14 +8,22 @@ import {
     parseIntegrated, pathProducts, productImage, remembered, variantName, variantsOf, wifiFileName,
 } from './integrated.js';
 import {
-    BRIDGE, INTEGRATED, VCP, defaultPort, describeDevice, deviceLabel, fcWarning, fileSlug, hex, imageFacts,
-    imageMatch, manifestBoards, partsLayout, portProblem, receiverMatch, receiverVerdict, stubMatch, writeVerdict,
+    BRIDGE, INTEGRATED, VCP, baseName, defaultPort, describeDevice, deviceLabel, fcWarning, fileSlug, hex, imageFacts,
+    imageMatch, imageNames, manifestBoards, partsLayout, portProblem, receiverMatch, receiverVerdict, stubMatch,
+    writeVerdict,
 } from './protocol.js';
+
+export const io = {writeImage, installParts};
 
 const RATE = 420000;
 const BOOT_MS = 15000;
 const $ = (id) => document.getElementById(id);
+const secondsSince = (started) => ((Date.now() - started) / 1000).toFixed(1);
 const STALE_LIST = 'The firmware list is out of date: report it.';
+const listed = (got) => {
+    if (got.problem) throw new StepError(got.problem, STALE_LIST);
+    return got;
+};
 const OPTIONS_KEY = 'trikletElrsOptions';
 
 const state = {
@@ -24,8 +32,10 @@ const state = {
     integrated: null,
     pick: null,
     files: new Map(),
-    stub: null,
+    stubShown: false,
     link: null, fc: null, ident: null, manifest: null,
+    busy: false,
+    job: null,
     boards: [],
     fetched: new Map(),
     image: null,
@@ -54,17 +64,18 @@ const FLOWS = {
         },
         pickBox: 'choose-image',
         load: loadManifest,
-        warning: () => null,
+        warning: (flavor, version) => fcWarning(flavor, version, BRIDGE),
         render: renderBoards,
         chosen: () => state.image,
         label: 'Flash',
         next: flash,
         prepare: async () => true,
-        match: (device) => imageMatch(device, state.image.target, state.manifest, state.image.board),
+        match: (device, {image}) => imageMatch(device, image.target, state.manifest, image.board),
         stubMatch: () => null,
-        written: () => {
-            const target = state.image.target;
-            return {name: target, verdict: (d) => writeVerdict(d, target)};
+        written: ({image}) => {
+            const {target, board} = image;
+            const names = imageNames(state.manifest);
+            return {name: target, verdict: (d) => writeVerdict(d, target, names, board.product_name)};
         },
         awaitBoot: awaitBridge,
     },
@@ -81,16 +92,16 @@ const FLOWS = {
         },
         pickBox: 'choose-receiver',
         load: loadIntegrated,
-        warning: fcWarning,
+        warning: (flavor, version) => fcWarning(flavor, version, INTEGRATED),
         render: renderReceivers,
         chosen: () => state.pick,
         label: 'Next',
         next: async () => showOptions(),
         prepare: prepareReceiverImage,
-        match: (device) => receiverMatch(device, state.pick.product),
-        stubMatch: (name) => stubMatch(name, state.pick.family, state.pick.product),
-        written: () => {
-            const product = state.pick.product;
+        match: (device, {pick}) => receiverMatch(device, pick.product),
+        stubMatch: (name, {pick}) => stubMatch(name, pick.family, pick.product),
+        written: ({pick}) => {
+            const product = pick.product;
             return {name: product.product_name, verdict: (d) => receiverVerdict(d, product)};
         },
         awaitBoot: awaitReceiver,
@@ -102,8 +113,15 @@ function log(line, cls = '') {
     const div = document.createElement('div');
     div.textContent = line;
     if (cls) div.className = cls;
-    $('log').appendChild(div);
-    $('log').scrollTop = $('log').scrollHeight;
+    const box = $('log');
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+
+function writerLog(s) {
+    const line = s.trim();
+    if (state.product === INTEGRATED && /\bmd5:/i.test(line)) return;
+    log(line);
 }
 
 function rawLog(bytes, dir) {
@@ -112,7 +130,7 @@ function rawLog(bytes, dir) {
 }
 
 const STAGE = {
-    'step-path': 1, 'step-connect': 1, 'step-setup': 2, 'step-mismatch': 2, 'step-write': 3, 'step-done': 4,
+    'step-path': 0, 'step-connect': 1, 'step-setup': 2, 'step-mismatch': 2, 'step-write': 3, 'step-done': 4,
     'step-verified': 4, 'step-options': 2, 'step-usb': 2, 'step-uart': 2, 'step-wifi': 2, 'step-installed': 4,
 };
 
@@ -121,6 +139,9 @@ function show(step) {
     for (const li of $('progress').children) {
         const n = Number(li.dataset.n);
         li.className = n === STAGE[step] ? 'now' : n < STAGE[step] ? 'done' : '';
+        if (n === STAGE[step]) li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+        li.hidden = state.path === 'wifi' && n > 2;
     }
 }
 
@@ -136,19 +157,59 @@ function fail(e) {
     }
     log(`problem: ${$('problem-what').textContent}`, 'bad');
     box.hidden = false;
+    box.scrollIntoView({block: 'start'});
+    box.focus();
     setButtons(false);
-    updateFlash();
-    updatePaths();
 }
 
+const CHOOSERS = ['port', 'maker', 'board', 'release', 'rx-maker', 'rx-product', 'rx-variant', 'usb-board',
+    'uart-maker', 'uart-board', 'uart-erase', 'wifi-maker', 'wifi-board'];
+
+const askFirst = (e) => {
+    e.preventDefault();
+    e.returnValue = '';
+};
+const holdPage = (on) => { globalThis.onbeforeunload = on ? askFirst : null; };
+
 function setButtons(disabled) {
+    state.busy = disabled;
+    if (!disabled) holdPage(false);
     for (const b of document.querySelectorAll('main .actions button, main .paths button')) b.disabled = disabled;
-    if (!disabled) updateProduct();
+    for (const id of CHOOSERS) {
+        const el = $(id);
+        if (disabled && !el.dataset.busy) {
+            el.dataset.busy = el.disabled ? 'off' : 'on';
+            el.disabled = true;
+        } else if (!disabled && el.dataset.busy) {
+            el.disabled = el.dataset.busy === 'off';
+            delete el.dataset.busy;
+        }
+    }
+    if (disabled) return;
+    updateProduct();
+    updateChoice();
 }
+
+const noun = () => (state.product === INTEGRATED ? 'receiver' : 'board');
 
 function updateProduct() {
     for (const el of document.querySelectorAll('[data-product]')) el.hidden = el.dataset.product !== state.product;
-    for (const name of Object.keys(PATHS)) $(`${name}-start`).disabled = !flow().path.offers.includes(name);
+    const serial = hasSerial();
+    $('no-serial').hidden = serial;
+    $('no-serial-do').textContent = serialAdvice();
+    $('path-fc').disabled = state.busy || !serial;
+    for (const name of Object.keys(PATHS)) {
+        const offered = flow().path.offers.includes(name) && (serial || !PATHS[name].serial);
+        $(`${name}-start`).disabled = state.busy || !offered;
+    }
+}
+
+function askedProduct() {
+    let key = new URLSearchParams(location.search).get('path');
+    if (key !== 'rx' && key !== 'board') {
+        try { key = localStorage.getItem('trikletPath'); } catch (e) { key = null;  }
+    }
+    return key === 'rx' ? INTEGRATED : key === 'board' ? BRIDGE : null;
 }
 
 function clearProblem() {
@@ -166,23 +227,40 @@ async function closeLink() {
     state.link = null;
 }
 
+const hasSerial = () => 'serial' in navigator;
+const serialAdvice = () => (globalThis.isSecureContext === false
+    ? 'This page was not opened over https, so the browser turns USB off. Open the flasher at its https address.'
+    : 'Use Chrome or Edge on a computer.');
+
+const WIFI_INSTEAD = {
+    [BRIDGE]: 'Or use Wi-Fi: download the file here and upload it on a spare ExpressLRS receiver\'s Wi-Fi page, ' +
+        'or on the Setup page of a board that already runs triklet.',
+    [INTEGRATED]: 'Or use Wi-Fi: download the file here and upload it on the receiver\'s ExpressLRS Wi-Fi page.',
+};
+
 function needSerial() {
-    if (!('serial' in navigator)) {
-        throw new StepError('This browser has no Web Serial.',
-            'Open the page in desktop Chrome or Edge. Other browsers can install through Setup\'s update instead.');
+    if (!hasSerial()) {
+        throw new StepError('This browser can\'t connect to USB devices.',
+            `${serialAdvice()} ${WIFI_INSTEAD[state.product]}`);
     }
 }
 
-async function connect(prefer = null) {
-    needSerial();
-    await closeLink();
-    let port;
-    const granted = prefer === null ? [] : await navigator.serial.getPorts();
+async function askPort(advice) {
     try {
-        port = granted.length === 1 ? granted[0] : await navigator.serial.requestPort();
+        return await navigator.serial.requestPort();
     } catch (e) {
-        throw new StepError('No port was chosen.', 'Press Connect and pick the flight controller\'s USB port.');
+        throw new StepError('No port was chosen.', advice);
     }
+}
+
+async function connect(verifying = false) {
+    setButtons(true);
+    needSerial();
+    if (state.fc && state.fc.inCli) await leaveCli();
+    await closeLink();
+    const granted = verifying ? await navigator.serial.getPorts() : [];
+    const port = granted.length === 1 ? granted[0]
+        : await askPort('Press Connect and pick the flight controller\'s USB port.');
     try {
         await openLink(port);
     } catch (e) {
@@ -190,7 +268,8 @@ async function connect(prefer = null) {
             'Close the Betaflight or INAV Configurator and any other program using the port, then press Connect again.');
     }
     state.fc = new FlightController(state.link);
-    const listed = state.written ? null : flow().load();
+    const loading = state.written ? null : flow().load();
+    if (loading) loading.catch(() => {});
     const info = await state.fc.identify();
     log(`flight controller: ${info.firmware} ${info.version}, board ${info.board}`);
     $('fc-line').textContent = `${info.firmware} ${info.version} on ${info.board}`;
@@ -200,9 +279,10 @@ async function connect(prefer = null) {
     if (warning) log(warning, 'bad');
     await state.fc.enterCli();
     await state.fc.serialMap();
-    const chosen = defaultPort(state.fc.ports, state.fc.flavor, prefer, state.product);
-    await listed;
+    const chosen = defaultPort(state.fc.ports, state.fc.flavor, state.product);
+    await loading;
     renderSetup(chosen);
+    setButtons(false);
     show('step-setup');
     return chosen;
 }
@@ -227,10 +307,9 @@ function renderSetup(chosen) {
     list.replaceChildren(option('', 'Choose the UART'));
     for (const row of state.fc.ports) if (row.ident !== VCP) list.appendChild(option(String(row.ident), row.name));
     list.value = chosen === null ? '' : String(chosen);
-    updateProduct();
     for (const f of Object.values(FLOWS)) $(f.pickBox).hidden = Boolean(state.written) || f !== flow();
     $('flash').textContent = state.written ? 'Verify' : flow().label;
-    if (state.written) return updateFlash();
+    if (state.written) return;
     flow().render();
 }
 
@@ -243,7 +322,20 @@ function renderBoards() {
 
 function fillMakers(select, boards) {
     select.replaceChildren(option('', 'Choose the manufacturer'));
-    for (const m of new Set(boards.map((b) => b.manufacturer))) select.appendChild(option(m, m));
+    const makers = (list) => [...new Set(list.map((b) => b.manufacturer))].map((m) => option(m, m));
+    const usb = boards.filter((b) => b.first_install === 'usb');
+    if (usb.length === 0) {
+        select.append(...makers(boards));
+        return;
+    }
+    const group = (label, list) => {
+        const g = document.createElement('optgroup');
+        g.label = label;
+        g.append(...makers(list));
+        return g;
+    };
+    select.append(group('ESP32 boards', usb),
+        group('ExpressLRS receivers', boards.filter((b) => b.first_install !== 'usb')));
 }
 
 function fillBoards(select, boards, placeholder = 'Choose the board') {
@@ -273,7 +365,7 @@ function updateFlash() {
     const problem = row && portProblem(row, state.fc.flavor, state.product);
     $('port-problem').textContent = problem || '';
     $('port-problem').hidden = !problem;
-    $('flash').disabled = !row || Boolean(problem) || (!state.written && !flow().chosen());
+    $('flash').disabled = state.busy || !row || Boolean(problem) || Boolean(missing());
 }
 
 function showBoards() {
@@ -287,9 +379,9 @@ function dropImage() {
 }
 
 async function chooseBoard() {
+    dropImage();
     const board = state.boards.find((b) => b.id === $('board').value);
     if (board) await useListed(board);
-    else dropImage();
 }
 
 async function sha256hex(bytes) {
@@ -300,7 +392,7 @@ async function useListed(board) {
     if (!state.fetched.has(board.sha256)) state.fetched.clear();
     const bytes = await fetchOnce(state.fetched, board.file, board.sha256, board.product_name);
     if ($('board').value !== board.id) return;
-    useImage(bytes, board.file, board.sha256, board);
+    useImage(bytes, board);
 }
 
 function fetchOnce(cache, file, sha256, product) {
@@ -310,6 +402,10 @@ function fetchOnce(cache, file, sha256, product) {
         got.catch(() => cache.delete(sha256));
     }
     return cache.get(sha256);
+}
+
+function keepOnly(cache, shas) {
+    for (const sha of cache.keys()) if (!shas.includes(sha)) cache.delete(sha);
 }
 
 async function fetchChecked(file, sha256, product) {
@@ -329,36 +425,54 @@ async function fetchChecked(file, sha256, product) {
     return bytes;
 }
 
-function useImage(bytes, source, sha, board) {
-    const facts = imageFacts(bytes);
-    if (facts.problem) throw new StepError(facts.problem, STALE_LIST);
+function useImage(bytes, board) {
+    const facts = listed(imageFacts(bytes));
     state.image = {...facts, bytes, board};
-    log(`image ${facts.target}, ${facts.chip}, ${facts.size} bytes, from ${source}, SHA-256 ${sha}`);
+    log(`image ${facts.target}, ${facts.chip}, ${facts.size} bytes, from ${board.file}, SHA-256 ${board.sha256}`);
     updateFlash();
 }
 
 async function flash() {
+    need();
     setButtons(true);
     if (!state.written && !await flow().prepare()) return setButtons(false);
+    if (!state.written) holdPage(true);
+    const job = state.written ? null : {image: state.image, pick: state.pick};
     const row = chosenPort();
     state.ident = row.ident;
     log(`opening passthrough on ${row.name} at ${RATE}`);
     const how = await state.fc.passthrough(state.ident, RATE, state.product);
     log(`passthrough open on ${row.name}, ${how}`, 'good');
-    const device = await identifyDevice(state.link, log);
+    const device = await identifyDevice(state.link, log, noun());
     if (state.written) {
         const verdict = judge(device);
         if (!verdict.ok) {
             state.written = null;
-            throw new StepError(verdict.text, POWER_CYCLE + ' Then run the install again.');
+            throw new StepError(verdict.text, verdict.unsure
+                ? 'If you chose the board that is wired, nothing more is needed. Otherwise: ' + POWER_CYCLE +
+                  ' Then run the install again.'
+                : POWER_CYCLE + ' Then run the install again.');
         }
+        await closeLink();
         setButtons(false);
         return;
     }
-    const match = flow().match(device);
+    const match = flow().match(device, job);
     log(match.text, match.ok ? 'good' : 'bad');
-    if (match.ok) return write();
+    state.job = job;
+    if (match.ok) return write(job);
     showMismatch(deviceLabel(device, state.manifest), match.text);
+}
+
+function missing() {
+    if (!state.path && !chosenPort()) return new StepError('No UART is chosen.', `Choose the UART the ${noun()} is wired to.`);
+    if (!state.written && !flow().chosen()) return new StepError(`No ${noun()} is chosen.`, `Choose the ${noun()}.`);
+    return null;
+}
+
+function need() {
+    const problem = missing();
+    if (problem) throw problem;
 }
 
 function showMismatch(found, text) {
@@ -371,42 +485,52 @@ function showMismatch(found, text) {
 async function startOver() {
     const fc = state.fc;
     if (fc && fc.inCli) {
-        await fc.leave();
-        log('left the CLI; the flight controller reboots and nothing was changed');
+        await leaveCli();
     } else if (fc && fc.forwarding) {
         log('the flight controller is still forwarding: power-cycle it before you connect again');
     }
     await closeLink();
     state.fc = null;
+    state.written = null;
+    unsaved();
     state.path = null;
     state.image = null;
-    state.stub = null;
+    state.job = null;
+    state.stubShown = false;
     setButtons(false);
     show('step-path');
 }
 
-async function write() {
+async function leaveCli() {
+    await state.fc.leave();
+    log('left the CLI; the flight controller reboots and nothing was changed');
+}
+
+async function write(job) {
     setButtons(true);
+    holdPage(true);
     show('step-write');
-    if (state.stub === null) {
+    if (!state.stubShown) {
         const name = await enterStub(state.link, log);
-        const match = flow().stubMatch(name);
+        const match = flow().stubMatch(name, job);
         if (match) log(match.text, match.ok ? 'good' : 'bad');
         if (match && !match.ok) {
-            state.stub = name;
+            state.stubShown = true;
             return showMismatch(name, match.text);
         }
     }
-    state.stub = null;
+    state.stubShown = false;
     const port = state.link.port;
     await closeLink();
     const started = Date.now();
-    await writeImage(port, RATE, state.image.bytes, state.image.chip, (s) => log(s.trim()), progressBar);
-    state.written = flow().written();
+    await io.writeImage(port, RATE, job.image.bytes, job.image.chip, writerLog, progressBar);
+    holdPage(false);
+    state.written = flow().written(job);
     state.image = null;
+    state.job = null;
     state.fetched.clear();
     state.files.clear();
-    log(`written and verified in ${((Date.now() - started) / 1000).toFixed(1)} s`, 'good');
+    log(`written and verified in ${secondsSince(started)} s`, 'good');
     $('bar-text').textContent = 'Written. Waiting for triklet to start...';
     let booted = null;
     try {
@@ -421,6 +545,7 @@ async function write() {
     if (verdict && verdict.ok) return;
     $('done-line').textContent = verdict ? verdict.text
         : 'triklet is written and its checksum verified, but it did not answer yet.';
+    $('done-line').className = verdict ? 'notice' : '';
     show('step-done');
 }
 
@@ -432,7 +557,7 @@ function progressBar(written, total) {
 
 async function verify() {
     show('step-connect');
-    if (await connect(state.ident) === state.ident) await flash();
+    if (await connect(true) === state.ident) await flash();
 }
 
 function judge(d) {
@@ -515,28 +640,30 @@ function showVariants() {
     return chooseReceiver();
 }
 
+function chooseRegion() {
+    if ($('rx-variant').value) remember({variant: $('rx-variant').value});
+    return chooseReceiver();
+}
+
 async function chooseReceiver() {
+    unsaved();
     state.pick = null;
     updateChoice();
     const release = chosenRelease();
     const product = chosenProduct();
     const variant = $('rx-variant').value;
     if (!release || !product || !variant) return;
-    remember({variant});
     const family = familyOf(release, product, variant);
     if (!family) throw new StepError(`The list names no ${variant} firmware for ${product.product_name}.`, STALE_LIST);
     const path = state.path;
     const others = path && PATHS[path].take === 'all' ? otherParts(family) : [];
     const entries = [family, product.layout, ...others];
-    for (const sha of state.files.keys()) {
-        if (!entries.some((e) => e.sha256 === sha)) state.files.delete(sha);
-    }
+    keepOnly(state.files, entries.map((e) => e.sha256));
     const [firmware, layout, ...rest] = await Promise.all(entries.map((e) =>
         fetchOnce(state.files, `integrated/${e.file}`, e.sha256, product.product_name)));
     const again = () => chosenProduct() !== product || $('rx-variant').value !== variant || state.path !== path;
     if (again()) return;
-    const facts = familyFacts(firmware, family);
-    if (facts.problem) throw new StepError(facts.problem, STALE_LIST);
+    const facts = listed(familyFacts(firmware, family));
     const pick = {release, product, family, firmware, layoutJson: new TextDecoder().decode(layout), chip: facts.chip,
         data: others.length ? new Map(others.map((p, k) => [p.file, rest[k]])) : null};
     log(`receiver ${product.product_name}: ExpressLRS ${release.release} ${family.name} ${variant}, ` +
@@ -558,6 +685,7 @@ function updateChoice() {
 }
 
 function showOptions() {
+    need();
     const {release, product, family} = state.pick;
     const kept = rememberedOptions();
     const defaults = release.default_options;
@@ -584,9 +712,8 @@ async function optionsGo() {
 
 function receiverInstall() {
     const {product, chip, data} = state.pick;
-    const plan = installPlan(state.pick, state.image.bytes, data);
-    if (plan.problem) throw new StepError(plan.problem, STALE_LIST);
-    for (const p of plan.parts) log(`part ${p.file.split('/').pop()} at 0x${p.address.toString(16)}, ${p.data.length} bytes`);
+    const plan = listed(installPlan(state.pick, state.image.bytes, data));
+    for (const p of plan.parts) log(`part ${baseName(p.file)} at 0x${p.address.toString(16)}, ${p.data.length} bytes`);
     return {label: product.product_name, parts: plan.parts, chip};
 }
 
@@ -607,15 +734,13 @@ async function prepareReceiverImage() {
     const image = productImage(state.pick, made.options, discriminator);
     if (image.problem) throw new StepError(image.problem, 'Change the option that made it so, then press Flash again.');
     state.image = {bytes: image.image, chip: state.pick.chip};
-    log(`image for ${state.pick.product.product_name}: ${image.image.length} bytes, flash discriminator ${discriminator}`);
+    log(`image for ${state.pick.product.product_name}: ${image.image.length} bytes`);
     return true;
 }
 
 function partsOf(name, board) {
     if (PATHS[name].take === 'app') return [{file: board.file, sha256: board.sha256}];
-    const layout = partsLayout(board);
-    if (layout.problem) throw new StepError(layout.problem, STALE_LIST);
-    return layout.parts;
+    return listed(partsLayout(board)).parts;
 }
 
 const HOLD_BOOT = 'hold its BOOT button (marked BOOT or B, not RST or R) while you plug it back in, then release it';
@@ -646,10 +771,12 @@ const PATHS = {
         erase: () => $('uart-erase').checked,
         baud: 460800,
         port: 'Press Install and pick the adapter\'s port. If it is not listed, plug the adapter in again.',
-        noAnswer: 'Unplug the adapter, hold the board\'s boot button while you plug it back in, release it, then ' +
-            'press Install again. Check that the adapter\'s TX goes to the board\'s RX, and its RX to the ' +
-            'board\'s TX.',
-        done: 'power the board off and on to start it',
+        get noAnswer() {
+            return `Unplug the adapter, hold the ${noun()}'s boot button while you plug it back in, release it, ` +
+                `then press Install again. Check that the adapter's TX goes to the ${noun()}'s RX, and its RX ` +
+                `to the ${noun()}'s TX.`;
+        },
+        get done() { return `power the ${noun()} off and on to start it`; },
     },
     wifi: {
         boards: () => state.boards,
@@ -666,14 +793,16 @@ const picked = (name) => PATHS[name].boards().find((b) => b.id === $(`${name}-bo
 
 async function pathStart(name) {
     if (PATHS[name].serial) needSerial();
+    unsaved();
     state.path = name;
-    await flow().path.start(name);
+    const chosen = flow();
+    await chosen.load();
+    chosen.path.start(name);
     updatePath(name);
     show(`step-${name}`);
 }
 
-async function startBoards(name) {
-    await loadManifest();
+function startBoards(name) {
     const boards = PATHS[name].boards();
     if (PATHS[name].byMaker) {
         fillMakers($(`${name}-maker`), boards);
@@ -685,8 +814,7 @@ async function startBoards(name) {
     $(`${name}-pick`).hidden = boards.length === 0;
 }
 
-async function startReceivers(name) {
-    await loadIntegrated();
+function startReceivers(name) {
     const chooser = $('choose-receiver');
     $(`${name}-receiver`).appendChild(chooser);
     chooser.hidden = false;
@@ -703,7 +831,7 @@ function pathChosen(name) {
 
 function updatePath(name) {
     $(`${name}-act`).textContent = flow().path.label(name);
-    $(`${name}-act`).disabled = state.path !== name || !flow().path.ready(name);
+    $(`${name}-act`).disabled = state.busy || state.path !== name || !flow().path.ready(name);
 }
 
 const updatePaths = () => Object.keys(PATHS).forEach(updatePath);
@@ -711,17 +839,15 @@ const updatePaths = () => Object.keys(PATHS).forEach(updatePath);
 const fetchPart = (part, board) => fetchOnce(state.parts, part.file, part.sha256, board.product_name);
 
 async function pathChooseBoard(name) {
+    unsaved();
     updatePath(name);
     const board = picked(name);
     if (!board || pathChosen(name)) return;
     const wanted = partsOf(name, board);
-    for (const sha of state.parts.keys()) {
-        if (!board.parts.some((p) => p.sha256 === sha) && sha !== board.sha256) state.parts.delete(sha);
-    }
+    keepOnly(state.parts, [board.sha256, ...board.parts.map((p) => p.sha256)]);
     const parts = await Promise.all(wanted.map(async (p) => ({...p, data: await fetchPart(p, board)})));
     if ($(`${name}-board`).value !== board.id) return;
-    const facts = imageFacts(parts.find((p) => p.file === board.file).data);
-    if (facts.problem) throw new StepError(facts.problem, STALE_LIST);
+    const facts = listed(imageFacts(parts.find((p) => p.file === board.file).data));
     for (const p of parts) log(`part ${p.file}${p.offset ? ` at ${p.offset}` : ''}, ${p.data.length} bytes`);
     log(`image ${facts.target}, ${facts.chip}, for ${board.product_name}, ${PATHS[name].how}`);
     state.install = {key: pathKey(name, board), board, parts, chip: facts.chip};
@@ -732,23 +858,19 @@ async function pathInstall(name) {
     const path = PATHS[name];
     const {label, parts, chip} = flow().path.install(name);
     setButtons(true);
-    let port;
-    try {
-        port = await navigator.serial.requestPort();
-    } catch (e) {
-        throw new StepError('No port was chosen.', path.port);
-    }
+    const port = await askPort(path.port);
+    holdPage(true);
     show('step-write');
     const started = Date.now();
-    const erase = Boolean(path.erase && path.erase());
-    const restarted = await installParts(port, parts, chip,
-        {baud: path.baud, noAnswer: path.noAnswer, watchdog: Boolean(path.watchdog), erase}, (s) => log(s.trim()),
+    const erase = path.erase && path.erase();
+    const restarted = await io.installParts(port, parts, chip,
+        {baud: path.baud, noAnswer: path.noAnswer, watchdog: path.watchdog, erase, noun: noun()}, writerLog,
         progressBar);
     state.image = null;
-    log(`installed and verified in ${((Date.now() - started) / 1000).toFixed(1)} s` +
+    log(`installed and verified in ${secondsSince(started)} s` +
         `${erase ? ', the chip erased first' : ''}`, 'good');
     $('installed-line').textContent = `triklet for ${label} is written, every part's checksum ` +
-        `verified; ${restarted ? path.done : 'power the board off and on to start it'}.`;
+        `verified; ${restarted ? path.done : `power the ${noun()} off and on to start it`}.`;
     setButtons(false);
     show('step-installed');
 }
@@ -761,40 +883,44 @@ async function wifiDownload() {
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    log(`saved ${name} for ${label}, ${data.length} bytes, SHA-256 ${sha256 || await sha256hex(data)}`, 'good');
+    log(`saved ${name} for ${label}, ${data.length} bytes${sha256 ? `, SHA-256 ${sha256}` : ''}`, 'good');
+    $('wifi-saved').textContent = `Saved ${name}. Now upload it on the ${noun()}'s Wi-Fi page.`;
+    $('wifi-saved').hidden = false;
     show('step-wifi');
+}
+
+function unsaved() {
+    $('wifi-saved').hidden = true;
 }
 
 const run = (fn) => () => { clearProblem(); return fn().catch(fail); };
 $('connect').onclick = run(() => connect());
 $('flash').onclick = run(() => (state.written ? flash() : flow().next()));
-$('cancel').onclick = run(startOver);
-$('cancel-write').onclick = run(startOver);
-$('write-anyway').onclick = run(write);
+for (const id of ['cancel', 'cancel-write', 'options-cancel', 'problem-again', 'again', 'installed-again']) {
+    $(id).onclick = run(startOver);
+}
+$('write-anyway').onclick = run(() => write(state.job));
 $('options-flash').onclick = run(optionsGo);
 $('options-back').onclick = () => show(state.path ? `step-${state.path}` : 'step-setup');
-$('options-cancel').onclick = run(startOver);
 $('release').onchange = run(showReceivers);
 $('rx-maker').onchange = run(showReceiversOf);
 $('rx-product').onchange = run(showVariants);
-$('rx-variant').onchange = run(chooseReceiver);
+$('rx-variant').onchange = run(chooseRegion);
 for (const input of document.querySelectorAll('input[name=product]')) {
     input.onchange = () => {
         state.product = input.value;
         updateProduct();
     };
 }
-$('problem-again').onclick = run(startOver);
 $('port').onchange = updateFlash;
 $('maker').onchange = showBoards;
 $('board').onchange = run(chooseBoard);
 $('verify').onclick = run(verify);
-$('again').onclick = () => { state.written = null; show('step-path'); };
 $('path-fc').onclick = () => {
     state.path = null;
     show('step-connect');
 };
-$('connect-back').onclick = () => show('step-path');
+$('connect-back').onclick = run(startOver);
 for (const name of Object.keys(PATHS)) {
     $(`${name}-start`).onclick = run(() => pathStart(name));
     $(`${name}-board`).onchange = run(() => pathChooseBoard(name));
@@ -803,12 +929,13 @@ for (const name of Object.keys(PATHS)) {
     if (PATHS[name].byMaker) {
         const makers = $(`${name}-maker`);
         makers.onchange = () => {
+            unsaved();
             fillBoardsOf($(`${name}-board`), PATHS[name].boards(), makers.value);
             updatePath(name);
         };
     }
 }
-$('installed-again').onclick = () => show('step-path');
+
 $('copy-log').onclick = async () => {
     const button = $('copy-log');
     const lines = [...$('log').children].map((d) => d.textContent);
@@ -827,5 +954,9 @@ $('theme').onclick = () => {
     root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     try { localStorage.setItem('trikletTheme', root.dataset.theme); } catch (e) {  }
 };
+state.product = askedProduct() || state.product;
+for (const input of document.querySelectorAll('input[name=product]')) input.checked = input.value === state.product;
 updateProduct();
 show('step-path');
+
+export {state, flash, chooseBoard};

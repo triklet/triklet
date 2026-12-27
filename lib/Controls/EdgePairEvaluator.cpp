@@ -1,8 +1,7 @@
 #include "EdgePairEvaluator.h"
 
 EdgePairEvaluator::EdgePairEvaluator()
-    : aux_(1), range_(Range{0, 0}), enter_(PushButton::kNoSpacing),
-      leave_(PushButton::kNoSpacing), spacing_(), entering_(), leaving_(),
+    : aux_(1), range_(Range{0, 0}), inRange_(), spacing_(), entering_(), leaving_(),
       epoch_(0), haveEpoch_(false)
 {
 }
@@ -11,8 +10,6 @@ void EdgePairEvaluator::configure(const Config &cfg)
 {
     aux_ = cfg.aux;
     range_ = RangeEvaluator(cfg.range, cfg.hysteresisUs);
-    enter_ = PushButton(PushButton::kNoSpacing);
-    leave_ = PushButton(PushButton::kNoSpacing);
     spacing_ = MinInterval(cfg.minIntervalMs);
     entering_ = enteringEvent(cfg);
     leaving_ = leavingEvent(cfg);
@@ -36,8 +33,7 @@ void EdgePairEvaluator::baseline(const ControlSample &s)
         inRange = range_.active();
     }
 
-    enter_.baseline(inRange);
-    leave_.baseline(!inRange);
+    inRange_.baseline(inRange);
 }
 
 ControlEvent EdgePairEvaluator::applySample(const ControlSample &s, uint32_t now)
@@ -45,22 +41,16 @@ ControlEvent EdgePairEvaluator::applySample(const ControlSample &s, uint32_t now
     uint16_t v = 0;
     if (!s.valid || !s.aux(aux_, v))
     {
-        enter_.update(false, false, now);
-        leave_.update(false, false, now);
+        inRange_.update(false, false);
         return ControlEvent();
     }
 
-    const bool inRange = range_.update(v);
-
-    const bool entered = enter_.update(inRange, true, now);
-    const bool left = leave_.update(!inRange, true, now);
-
-    if (!entered && !left)
+    if (!inRange_.update(range_.update(v), true))
     {
         return ControlEvent();
     }
 
-    const ControlEvent &ev = entered ? entering_ : leaving_;
+    const ControlEvent &ev = inRange_.value() ? entering_ : leaving_;
 
     if (ev.kind == ControlEventKind::None)
     {

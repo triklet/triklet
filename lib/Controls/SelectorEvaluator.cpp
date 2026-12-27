@@ -2,7 +2,7 @@
 
 SelectorEvaluator::SelectorEvaluator(const Config &cfg)
     : aux_(1), layout_(), edges_(1), edge_{RangeEvaluator(Range{0, 0}), RangeEvaluator(Range{0, 0})},
-      spacing_(), runRegion_(kNone), consecutive_(0), fired_(kNone), epoch_(0), haveEpoch_(false)
+      spacing_(), region_(), epoch_(0), haveEpoch_(false)
 {
     configure(cfg);
 }
@@ -50,9 +50,7 @@ void SelectorEvaluator::baseline(const ControlSample &s)
         for (uint8_t e = 0; e < edges_; e++)
             edge_[e].baseline(RangeEvaluator::kAxisMinUs);
     }
-    fired_ = region();
-    runRegion_ = kNone;
-    consecutive_ = 0;
+    region_.baseline(region());
 }
 
 ControlEvent SelectorEvaluator::update(const ControlSample &s, uint32_t now)
@@ -72,37 +70,22 @@ ControlEvent SelectorEvaluator::update(const ControlSample &s, uint32_t now)
     uint16_t v = 0;
     if (!s.valid || !s.aux(aux_, v))
     {
-        runRegion_ = kNone;
-        consecutive_ = 0;
+        region_.update(0, false);
         return ControlEvent();
     }
 
     for (uint8_t e = 0; e < edges_; e++)
         edge_[e].update(v);
-    const uint8_t r = region();
-
-    if (fired_ != r)
-        fired_ = kNone;
-
-    if (runRegion_ != r)
-    {
-        runRegion_ = r;
-        consecutive_ = 0;
-    }
-    if (consecutive_ < 2)
-        consecutive_++;
-
-    if (consecutive_ < 2 || fired_ == r)
+    if (!region_.update(region(), true))
     {
         return ControlEvent();
     }
 
-    fired_ = r;
     if (!spacing_.admit(now))
     {
         return ControlEvent();
     }
-    return ControlEvent(ControlEventKind::Region, layout_.modes[r]);
+    return ControlEvent(ControlEventKind::Region, layout_.modes[region_.value()]);
 }
 
 ControlReading SelectorEvaluator::reading() const

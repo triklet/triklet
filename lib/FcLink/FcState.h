@@ -1,6 +1,8 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 enum class FcState : uint8_t
 {
@@ -27,6 +29,21 @@ inline const char *fcStateName(FcState s)
         return "Supported";
     }
     return "?";
+}
+
+inline bool fcAnswered(FcState s)
+{
+    switch (s)
+    {
+    case FcState::UnsupportedVariant:
+    case FcState::UnsupportedVersion:
+    case FcState::Supported:
+        return true;
+    case FcState::Identifying:
+    case FcState::NotIdentified:
+        break;
+    }
+    return false;
 }
 
 enum class FcVariant : uint8_t
@@ -58,6 +75,12 @@ inline const char *fcVariantName(FcVariant v)
         return "Other";
     }
     return "?";
+}
+
+inline void fcVersionText(FcVariant v, FcVersion ver, char *out, size_t cap)
+{
+    const unsigned major = v == FcVariant::Betaflight && ver.major >= 25 ? 2000u + ver.major : ver.major;
+    snprintf(out, cap, "%u.%u.%u", major, (unsigned)ver.minor, (unsigned)ver.patch);
 }
 
 struct FcVersionFloors

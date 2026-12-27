@@ -124,12 +124,18 @@ void FcLink::fcAbsent()
 void FcLink::update(uint32_t now)
 {
     updateMs_ = now;
+
+    const uint8_t timeouts = msp_.consecutiveTimeouts();
+
+    msp_.update(now);
+    const MspClient::Reply r = msp_.take();
+
     switch (ident_.state())
     {
     case FcState::Supported:
-        if (!continuityByMsp_ || msp_.consecutiveTimeouts() < kContinuityTimeouts)
+        if (!continuityByMsp_ || timeouts < kContinuityTimeouts)
         {
-            active()->exchange.update(now);
+            active()->exchange.update(now, r);
             return;
         }
         dropAssociation();
@@ -148,8 +154,7 @@ void FcLink::update(uint32_t now)
         break;
     }
 
-    msp_.update(now);
-    onIdentifying(now, msp_.take());
+    onIdentifying(now, r);
 
     if (!identifying(ident_.state()))
     {

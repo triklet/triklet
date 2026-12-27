@@ -307,7 +307,7 @@ static void a_first_boot_snapshot_serialises_every_card()
     TEST_ASSERT_TRUE(has(buf, "\"fc\":{\"state\":\"Supported\",\"variant\":\"INAV\",\"version\":\"8.0.1\",\"minVersion\":\"8.0.0\",\"api\":\"2.5\",\"osdCapable\":true,\"baud\":115200}"));
     TEST_ASSERT_TRUE(has(buf, "\"rc\":{\"current\":true,\"ageMs\":90,\"values\":[1000,1100,1200,1300,1400,1500,1600,1700]}"));
     TEST_ASSERT_TRUE(has(buf, "\"entry\":{\"authority\":\"LocalButton\",\"reading\":\"Disarmed\",\"capturedMs\":2100}"));
-    TEST_ASSERT_TRUE(has(buf, "\"record\":{\"kind\":\"Trigger\",\"aux\":0,"));
+    TEST_ASSERT_TRUE(has(buf, "\"maxAux\":14,\"record\":{\"kind\":0,\"aux\":0,"));
     TEST_ASSERT_TRUE(has(buf, "\"network\":{\"ssid\":\"triklet\",\"raised\":\"triklet\",\"ip\":\"10.0.0.1\",\"apUp\":true}"));
     TEST_ASSERT_TRUE(has(buf, "\"osd\":{\"status\":\"FRNT REC 01:05\",\"media\":\"\"}"));
     TEST_ASSERT_FALSE(has(buf, "\"osdFlight\""));
@@ -315,11 +315,26 @@ static void a_first_boot_snapshot_serialises_every_card()
     TEST_ASSERT_TRUE(has(buf, "\"cameraFunction\":{\"on\":true,\"atBoot\":true}"));
     TEST_ASSERT_TRUE(has(buf, "\"target\":\"BETAFPV SuperD\",\"firmware\":\"0.6.0 (bd53db5)\""));
     TEST_ASSERT_TRUE(has(buf, "\"cameras\":{\"paired\":0,\"bonds\":0,\"active\":null,\"list\":[]}"));
-    TEST_ASSERT_TRUE(has(buf, "{\"c\":\"ConfigReset\",\"state\":\"Failed\",\"detail\":0,\"guidance\":\"SetTheControlsUpAgain\"}"));
+    TEST_ASSERT_TRUE(has(buf, "{\"c\":11,\"state\":1,\"detail\":0,\"guidance\":6}"));
     char row[96];
-    snprintf(row, sizeof row, "{\"c\":\"PairingLost\",\"state\":\"Failed\",\"detail\":0,\"guidance\":\"%s\"}",
-             guidanceName(Diagnostics::guidanceFor(Condition::PairingLost)));
+    snprintf(row, sizeof row, "{\"c\":%d,\"state\":%d,\"detail\":0,\"guidance\":%d}", (int)Condition::PairingLost,
+             (int)CapabilityState::Failed, (int)Diagnostics::guidanceFor(Condition::PairingLost));
     TEST_ASSERT_TRUE(has(buf, row));
+}
+
+static void a_betaflight_version_is_written_as_its_release()
+{
+    SetupSnapshot s = firstBoot();
+    s.variant = FcVariant::Betaflight;
+    s.version = FcVersion{25, 12, 5};
+    char buf[kSnapshotJsonBytes];
+    TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
+    TEST_ASSERT_TRUE(has(buf, "\"version\":\"2025.12.5\",\"minVersion\":\"2025.12.5\""));
+
+    s.fc = FcState::UnsupportedVersion;
+    s.version = FcVersion{4, 5, 1};
+    TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
+    TEST_ASSERT_TRUE(has(buf, "\"version\":\"4.5.1\",\"minVersion\":\"2025.12.5\""));
 }
 
 static void the_active_camera_serialises_what_the_camera_reported()
@@ -338,7 +353,7 @@ static void the_active_camera_serialises_what_the_camera_reported()
     const uint16_t n = writeSnapshotJson(s, buf, sizeof buf);
     TEST_ASSERT_TRUE(n > 0);
     TEST_ASSERT_TRUE(has(buf, "\"active\":{\"slot\":1,\"priority\":1,\"name\":\"GoPro 1\",\"osdName\":\"CAM1\","
-                              "\"model\":\"GoPro HERO12 Black\",\"support\":\"Expected\",\"state\":\"Rec\",\"offline\":false,"
+                              "\"model\":1,\"support\":1,\"state\":\"Rec\",\"offline\":false,"
                               "\"link\":\"Connected\",\"mode\":\"Video\",\"battery\":100,\"capacity\":60,"
                               "\"unit\":\"Minutes\",\"recordingS\":3600}"));
 
@@ -385,14 +400,14 @@ static void the_camera_list_serialises_in_priority_order_with_presence()
 
     char buf[kSnapshotJsonBytes];
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
-    TEST_ASSERT_TRUE(has(buf, "\"list\":[{\"slot\":2,\"name\":\"Chest\",\"osdName\":\"CHST\",\"model\":\"GoPro HERO12 Black\","
-                              "\"support\":\"Expected\",\"lacks\":0,\"presence\":\"DetectedAsleep\"},"
-                              "{\"slot\":1,\"name\":\"Front\",\"osdName\":\"FRNT\",\"model\":\"DJI Osmo Nano\","
-                              "\"support\":\"Expected\",\"lacks\":0,\"presence\":\"Connected\"}]"));
+    TEST_ASSERT_TRUE(has(buf, "\"list\":[{\"slot\":2,\"name\":\"Chest\",\"osdName\":\"CHST\",\"model\":1,"
+                              "\"support\":1,\"lacks\":0,\"presence\":3},"
+                              "{\"slot\":1,\"name\":\"Front\",\"osdName\":\"FRNT\",\"model\":2,"
+                              "\"support\":1,\"lacks\":0,\"presence\":4}]"));
 
     s.presenceCurrent = false;
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
-    TEST_ASSERT_TRUE(has(buf, "\"support\":\"Expected\",\"lacks\":0,\"presence\":null},"));
+    TEST_ASSERT_TRUE(has(buf, "\"support\":1,\"lacks\":0,\"presence\":null},"));
 }
 
 static DiscoveryCandidate goproCandidate(uint8_t addrByte, const char *name)
@@ -424,22 +439,22 @@ static void the_pair_sheet_serialises_the_scan_and_the_bind()
     s.candidates[0] = goproCandidate(0x79, "GoPro 1234");
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
     TEST_ASSERT_TRUE(has(buf, "\"scan\":\"Scanning\",\"elapsedMs\":4200,"));
-    TEST_ASSERT_TRUE(has(buf, "\"candidates\":[{\"id\":\"791020304050-1\",\"model\":\"GoPro HERO12 Black\","
+    TEST_ASSERT_TRUE(has(buf, "\"candidates\":[{\"id\":\"791020304050-1\",\"model\":1,"
                               "\"name\":\"GoPro 1234\",\"rssi\":-61,\"awake\":null,"
-                              "\"support\":\"Expected\"}]"));
+                              "\"support\":1}]"));
 
     s.candidates[0].identity = AdvertIdentity(CameraMaker::GoPro, CameraModel::Unknown);
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
-    TEST_ASSERT_TRUE(has(buf, "\"model\":\"GoPro\",\"name\":\"GoPro 1234\""));
-    TEST_ASSERT_TRUE(has(buf, "\"support\":\"Unsupported\"}]"));
+    TEST_ASSERT_TRUE(has(buf, "\"model\":0,\"maker\":1,\"name\":\"GoPro 1234\""));
+    TEST_ASSERT_TRUE(has(buf, "\"support\":0}]"));
     s.candidates[0].identity = AdvertIdentity(CameraMaker::Dji, CameraModel::OsmoAction5Pro);
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
-    TEST_ASSERT_TRUE(has(buf, "\"model\":\"DJI Osmo Action 5 Pro\",\"name\":\"GoPro 1234\""));
-    TEST_ASSERT_TRUE(has(buf, "\"support\":\"Unsupported\"}]"));
+    TEST_ASSERT_TRUE(has(buf, "\"model\":8,\"name\":\"GoPro 1234\""));
+    TEST_ASSERT_TRUE(has(buf, "\"support\":0}]"));
     s.candidates[0].identity = AdvertIdentity(CameraMaker::Dji, CameraModel::OsmoAction6);
     TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
-    TEST_ASSERT_TRUE(has(buf, "\"model\":\"DJI Osmo Action 6\",\"name\":\"GoPro 1234\""));
-    TEST_ASSERT_TRUE(has(buf, "\"support\":\"Expected\"}]"));
+    TEST_ASSERT_TRUE(has(buf, "\"model\":10,\"name\":\"GoPro 1234\""));
+    TEST_ASSERT_TRUE(has(buf, "\"support\":1}]"));
 
     s.scan = DiscoveryState::Idle;
     s.candidateCount = 0;
@@ -663,6 +678,7 @@ static void a_maximal_snapshot_fits_the_bound()
     const SetupSnapshot s = maximal();
     char buf[kSnapshotJsonBytes];
     const uint16_t n = writeSnapshotJson(s, buf, sizeof buf);
+    printf("maximal snapshot %u bytes of %u\n", (unsigned)n, (unsigned)kSnapshotJsonBytes);
     TEST_ASSERT_TRUE_MESSAGE(n > 0, "the maximal snapshot did not fit kSnapshotJsonBytes");
     TEST_ASSERT_TRUE(balanced(buf));
     TEST_ASSERT_TRUE_MESSAGE(n < kSnapshotJsonBytes - 256, "less than 256 bytes of headroom");
@@ -775,6 +791,23 @@ static void the_gatherer_reads_the_open_identify_operation()
     TEST_ASSERT_EQUAL_UINT32(2500, s.identifyElapsedMs);
     TEST_ASSERT_EQUAL_UINT8(0, s.identifyAux);
     TEST_ASSERT_EQUAL_UINT32(0, s.identifyMoved);
+}
+
+static void the_gatherer_takes_the_host_s_highest_aux()
+{
+    SnapshotGatherer g;
+    SnapshotSources src;
+    const ConfigDocument doc = ConfigDefaults::make(PairSet());
+    const PairSet pairs;
+    const Diagnostics none;
+
+    TEST_ASSERT_EQUAL_UINT8(ControlSample::kMaxAux, g.gather(src, doc, pairs, none).maxAux);
+    src.maxAux = 8;
+    const SetupSnapshot &s = g.gather(src, doc, pairs, none);
+    TEST_ASSERT_EQUAL_UINT8(8, s.maxAux);
+    char buf[kSnapshotJsonBytes];
+    TEST_ASSERT_TRUE(writeSnapshotJson(s, buf, sizeof buf) > 0);
+    TEST_ASSERT_TRUE(has(buf, "\"maxAux\":8,"));
 }
 
 static void the_gatherer_keeps_the_last_sample_and_its_age()
@@ -1523,6 +1556,7 @@ int main(int, char **)
     RUN_TEST(a_json_measure_writes_nothing_and_has_the_length_and_the_digest);
     RUN_TEST(a_snapshot_whose_clocks_alone_moved_keeps_its_digest);
     RUN_TEST(a_first_boot_snapshot_serialises_every_card);
+    RUN_TEST(a_betaflight_version_is_written_as_its_release);
     RUN_TEST(no_entry_and_no_sample_are_null_and_empty_not_absent);
     RUN_TEST(the_active_camera_serialises_what_the_camera_reported);
     RUN_TEST(a_held_camera_that_has_reported_nothing_is_offline_and_connected);
@@ -1534,6 +1568,7 @@ int main(int, char **)
     RUN_TEST(a_section_left_out_is_absent_and_the_rest_unchanged);
     RUN_TEST(windows_of_any_size_join_into_the_document);
     RUN_TEST(a_measure_writes_nothing_and_has_the_length_and_the_digest);
+    RUN_TEST(the_gatherer_takes_the_host_s_highest_aux);
     RUN_TEST(the_gatherer_keeps_the_last_sample_and_its_age);
     RUN_TEST(no_identify_operation_is_null_not_absent);
     RUN_TEST(an_open_identify_names_its_action_state_and_both_bounds);

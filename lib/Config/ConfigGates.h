@@ -8,9 +8,10 @@ struct ConfigAgainstPaired
 {
     const PairSet *paired;
     const ConfigDocument *stored;
+    uint8_t maxAux;
     Verdict operator()(const ConfigDocument &d) const
     {
-        return ConfigValidate::check(d, *paired, stored);
+        return ConfigValidate::check(d, *paired, stored, maxAux);
     }
 };
 

@@ -18,12 +18,14 @@ public:
 
     void failNextWrite(uint8_t key);
     void tearNextWrite(uint8_t key, uint16_t keepBytes);
-    void failNextRead(uint8_t key);
+    void failNextRead(uint8_t key, uint16_t times = 1);
+    void failBootLoad(uint8_t keyA, uint8_t keyB);
     void failNextErase(uint8_t key);
     void corruptNextRead(uint8_t key, uint16_t offset);
 
     uint16_t rawLength(uint8_t key) const;
     const uint8_t *raw(uint8_t key) const;
+    uint16_t reads(uint8_t key) const;
 
 private:
     enum class Fault : uint8_t
@@ -42,9 +44,10 @@ private:
         uint16_t len;
         Fault fault;
         uint16_t arg;
+        uint16_t reads;
 
         Slot()
-            : bytes(), len(0), fault(Fault::None), arg(0) {}
+            : bytes(), len(0), fault(Fault::None), arg(0), reads(0) {}
     };
 
     Slot slots[kMaxKeys];

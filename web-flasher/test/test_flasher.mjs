@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 
-import {StepError} from '../js/errors.js';
+import {POWER_CYCLE, StepError} from '../js/errors.js';
 import {FlightController} from '../js/fc.js';
 import {awaitBridge, identifyDevice} from '../js/device.js';
 import {Link} from '../js/link.js';
@@ -16,6 +16,12 @@ import {
 
 const bytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 
+function mspFrame(cmd, payload) {
+    let x = payload.length ^ cmd;
+    for (const b of payload) x ^= b;
+    return Uint8Array.from([0x24, 0x4d, 0x3e, payload.length, cmd, ...payload, x]);
+}
+
 test('CRSF_PING and CRSF_BL_TRIGGER match upstream\'s sequences', () => {
     assert.deepEqual([...CRSF_PING], [0xec, 0x04, 0x28, 0xec, 0xc8, crc8([0x28, 0xec, 0xc8])]);
     assert.deepEqual([...CRSF_BL_TRIGGER].slice(0, 5), [0xec, 0x09, 0x32, 0x62, 0x6c]);
@@ -25,10 +31,7 @@ test('CRSF_PING and CRSF_BL_TRIGGER match upstream\'s sequences', () => {
 });
 
 test('MSP replies are read by command and checksum', () => {
-    const payload = bytes('INAV');
-    let x = payload.length ^ MSP_FC_VARIANT;
-    for (const b of payload) x ^= b;
-    const reply = Uint8Array.from([0x24, 0x4d, 0x3e, payload.length, MSP_FC_VARIANT, ...payload, x]);
+    const reply = mspFrame(MSP_FC_VARIANT, bytes('INAV'));
     assert.equal(text(mspReply(Uint8Array.from([0, 1, ...reply]), MSP_FC_VARIANT)), 'INAV');
     reply[reply.length - 1] ^= 1;
     assert.equal(mspReply(reply, MSP_FC_VARIANT), null);
@@ -117,9 +120,7 @@ class FakeFc {
             const cmd = data[4];
             const payload = {[MSP_FC_VARIANT]: bytes('INAV'), [MSP_FC_VERSION]: [8, 0, 1],
                 [MSP_BOARD_INFO]: bytes('MF7A')}[cmd];
-            let x = payload.length ^ cmd;
-            for (const b of payload) x ^= b;
-            this.push(Uint8Array.from([0x24, 0x4d, 0x3e, payload.length, cmd, ...payload, x]));
+            this.push(mspFrame(cmd, payload));
             return;
         }
         const line = text(data).trim();
@@ -138,6 +139,14 @@ class FakeFc {
         void done;
         return got;
     }
+}
+
+async function cliSession(link) {
+    const fc = new FlightController(link);
+    await fc.identify();
+    await fc.enterCli();
+    await fc.serialMap();
+    return fc;
 }
 
 function assertReadOnly(fc) {
@@ -166,11 +175,19 @@ test('a whole session sends the FC nothing outside the allowlist', async () => {
 
 test('a wrong port echo stops before the receiver hears a byte', async () => {
     const link = new FakeFc(SERIAL_INAV, () => INAV_ECHO(0));
-    const fc = new FlightController(link);
-    await fc.identify();
-    await fc.enterCli();
-    await fc.serialMap();
+    const fc = await cliSession(link);
     await assert.rejects(fc.passthrough(1, 420000), (e) => e instanceof StepError && /opened port 0/.test(e.message));
+});
+
+test('once forwarding, Flash again sends the device no CLI line and asks for a power cycle', async () => {
+    const link = new FakeFc(SERIAL_INAV, () => INAV_ECHO(0));
+    const fc = await cliSession(link);
+    await assert.rejects(fc.passthrough(1, 420000), /opened port 0/);
+    assert.equal(fc.forwarding, true);
+    const sent = link.sent.length;
+    await assert.rejects(fc.passthrough(1, 420000),
+        (e) => e instanceof StepError && /still forwarding/.test(e.message) && e.advice === POWER_CYCLE);
+    assert.equal(link.sent.length, sent, 'nothing goes into the device');
 });
 
 test('Betaflight 2025.12 refuses the number and gets the name', async () => {
@@ -186,9 +203,9 @@ test('Betaflight 2025.12 refuses the number and gets the name', async () => {
     assertReadOnly(link);
 });
 
-function deviceInfoFrame(name, sw, hw = [0, 0, 0, 0]) {
-    const body = [0x29, 0xc8, 0xec, ...bytes(name), 0, 0x45, 0x4c, 0x52, 0x53, ...hw, ...sw, 0x13, 0];
-    return Uint8Array.from([0xc8, body.length + 1, ...body, crc8(body)]);
+function deviceInfoFrame(name, sw, hw = [0, 0, 0, 0], {sync = 0xc8, dest = 0xc8, origin = 0xec} = {}) {
+    const body = [0x29, dest, origin, ...bytes(name), 0, 0x45, 0x4c, 0x52, 0x53, ...hw, ...sw, 0x13, 0];
+    return Uint8Array.from([sync, body.length + 1, ...body, crc8(body)]);
 }
 
 test('DEVICE_INFO names an ExpressLRS receiver and its version', () => {
@@ -197,6 +214,15 @@ test('DEVICE_INFO names an ExpressLRS receiver and its version', () => {
         {name: 'BFPV SuperD 2G4', version: '4.1.0', triklet: null});
     assert.ok(versionAtLeast('4.1.0', [3, 1, 0]) && versionAtLeast('3.1.0', [3, 1, 0]));
     assert.ok(!versionAtLeast('3.0.2', [3, 1, 0]));
+});
+
+test('DEVICE_INFO counts only from the receiver, to the FC, after a sync byte', () => {
+    const sw = [0, 4, 1, 0];
+    assert.equal(deviceInfo(deviceInfoFrame('TX Module', sw, undefined, {origin: 0xee})), null, 'a transmitter module');
+    assert.equal(deviceInfo(deviceInfoFrame('Acme RX', sw, undefined, {dest: 0xea})), null, 'to the radio, not the FC');
+    assert.equal(deviceInfo(deviceInfoFrame('Acme RX', sw, undefined, {sync: 0x00})), null, 'no sync byte');
+    const other = deviceInfoFrame('TX Module', sw, undefined, {origin: 0xee});
+    assert.equal(deviceInfo(Uint8Array.from([...other, ...deviceInfoFrame('Acme RX', sw)])).name, 'Acme RX');
 });
 
 const infoReply = (image) => maintRequest(0x82, [1, 0, ...bytes(image)]);
@@ -280,9 +306,42 @@ test('an image names its chip and its target', () => {
 
 test('a bridge runs an image when the name begins with what GET_INFO carried', () => {
     const rr2 = 'generic_c3_lr1121_ac77';
-    assert.equal(runsImage({kind: 'bridge', image: 'generic_c3_lr1'}, rr2), true);
-    assert.equal(runsImage({kind: 'bridge', image: 'generic_2400_t'}, rr2), false);
-    assert.equal(runsImage({kind: 'elrs', name: 'generic_c3_lr1'}, rr2), false);
+    assert.equal(runsImage({kind: 'bridge', image: 'generic_c3_lr1'}, rr2), 'yes');
+    assert.equal(runsImage({kind: 'bridge', image: 'generic_2400_t'}, rr2), 'no');
+    assert.equal(runsImage({kind: 'elrs', name: 'generic_c3_lr1'}, rr2), 'no');
+    assert.equal(runsImage({kind: 'bridge', image: ''}, rr2), 'no', 'an empty name runs nothing');
+});
+
+const TRUE_DIVERSITY = ['generic_2400_true_diversity', 'generic_2400_true_diversity_pa',
+    'generic_900_true_diversity', 'generic_900_true_diversity_pa'];
+const carried = (name) => bridgeInfo(Uint8Array.from([1, 2, 6, 0, 0, 0, 0, ...bytes(name)].slice(0, 32))).image;
+
+test('a name GET_INFO cut to fit, which begins two images of the list, is no match and no verify', () => {
+    const product = (id, name) => ({id, manufacturer: 'Generic', product_name: name, device_name: name});
+    const manifest = {images: TRUE_DIVERSITY.map((name) => ({name, file: `images/${name}.bin`, sha256: name,
+        products: [product(name, name.replace(/_/g, ' '))]}))};
+    const boards = manifestBoards(manifest);
+    const names = TRUE_DIVERSITY;
+    for (const [plain, pa] of [[names[0], names[1]], [names[2], names[3]]]) {
+        const device = {kind: 'bridge', image: carried(plain), bench: false};
+        assert.equal(device.image.length, 25);
+        assert.ok(pa.startsWith(device.image), `${pa} shares the bytes carried`);
+        assert.equal(runsImage(device, pa, names), 'unsure');
+        const board = boards.find((b) => b.image === pa);
+        const match = imageMatch(device, pa, manifest, board);
+        assert.equal(match.ok, false, 'a PA image over a board that may not be PA goes to the mismatch step');
+        assert.match(match.text, /cannot tell which/);
+        const verdict = writeVerdict(device, plain, names);
+        assert.equal(verdict.ok, false, 'verify claims no success on a name that fits two images');
+        assert.equal(verdict.unsure, true);
+        assert.match(verdict.text, /cannot tell/);
+    }
+    const whole = {kind: 'bridge', image: carried('generic_c3_lr1121_ac77')};
+    assert.equal(writeVerdict(whole, 'generic_c3_lr1121_ac77', [...names, 'generic_c3_lr1121_ac77']).ok, true);
+    const empty = {kind: 'bridge', image: ''};
+    assert.equal(imageMatch(empty, names[0], manifest, boards[0]).ok, false, 'an empty name matches no board');
+    assert.equal(writeVerdict(empty, names[0], names).ok, false);
+    assert.equal(deviceLabel(empty, manifest), 'triklet for a board not in the list');
 });
 
 test('boards come from the image list by manufacturer, and a chosen board holds the receiver to its name', () => {
@@ -300,7 +359,7 @@ test('boards come from the image list by manufacturer, and a chosen board holds 
     assert.match(wrong.text, /"BK RR2 RX", but Anyleaf Y is configured as "SHARED"/);
     assert.equal(imageMatch({kind: 'bridge', image: 'c3'}, 'c3', manifest, y).ok, true, 'a bridge: its image');
     assert.equal(imageMatch({kind: 'bridge', image: 'd4'}, 'c3', manifest, y).text,
-        'The bridge runs triklet for Anyleaf X, not for Anyleaf Y.');
+        'The board runs triklet for Anyleaf X, not for Anyleaf Y.');
     assert.equal(deviceLabel({kind: 'bridge', image: 'c3'}, manifest), 'triklet for Anyleaf Y, BAYCKRC RR2');
     assert.equal(deviceLabel({kind: 'elrs', name: 'SHARED', version: '4.1.0'}, manifest),
         'ExpressLRS 4.1.0, configured as "SHARED"');
@@ -365,10 +424,7 @@ test('crsfFrame counts type..crc', () => {
 test('an echo that names no port, or another rate, sends nothing on', async () => {
     for (const echo of ['Forwarding, power cycle to exit.\r\n', 'Port 1 opened, baud = 115200.\r\nForwarding data to 1, power cycle to exit.\r\n']) {
         const link = new FakeFc(SERIAL_INAV, () => echo);
-        const fc = new FlightController(link);
-        await fc.identify();
-        await fc.enterCli();
-        await fc.serialMap();
+        const fc = await cliSession(link);
         await assert.rejects(fc.passthrough(1, 420000),
             (e) => e instanceof StepError && !/not opened/.test(e.message) && fc.forwarding);
     }
@@ -403,10 +459,7 @@ test('a read ends when its bytes arrive, not at its deadline', async () => {
 test('passthrough refuses a port the map does not show as ready, and sends nothing', async () => {
     for (const ident of [0, 2, 20, 7]) {
         const link = new FakeFc(SERIAL_INAV, () => INAV_ECHO(ident));
-        const fc = new FlightController(link);
-        await fc.identify();
-        await fc.enterCli();
-        await fc.serialMap();
+        const fc = await cliSession(link);
         await assert.rejects(fc.passthrough(ident, 420000),
             (e) => e instanceof StepError && /Passthrough was not opened/.test(e.message), `port ${ident}`);
         assert.ok(!link.sent.some((d) => text(d).startsWith('serialpassthrough')), `port ${ident}`);
@@ -416,12 +469,12 @@ test('passthrough refuses a port the map does not show as ready, and sends nothi
     await assert.rejects(unread.passthrough(1, 420000), /listed no port 1/);
 });
 
-test("the default port is the verify's when ready, else the first ready one", () => {
+test('the default port is the only ready one; of two or none, there is none', () => {
     const rows = parseSerialMap(SERIAL_INAV);
-    assert.equal(defaultPort(rows, 'inav'), 1);
-    assert.equal(defaultPort(rows, 'inav', 1), 1);
-    assert.equal(defaultPort(rows, 'inav', 0), 1, "the receiver's port is never the default");
+    assert.equal(defaultPort(rows, 'inav'), 1, "the receiver's port is never the default");
     assert.equal(defaultPort(rows.filter((r) => r.ident !== 1), 'inav'), null);
+    const two = parseSerialMap(SERIAL_INAV.replace('serial 2 1 57600', 'serial 2 0 115200'));
+    assert.equal(defaultPort(two, 'inav'), null, 'the user picks of two');
 });
 
 test('the write verdict: the bridge running the image written, and nothing else', () => {
@@ -431,7 +484,9 @@ test('the write verdict: the bridge running the image written, and nothing else'
     assert.equal(describeDevice({kind: 'bridge', image: 'generic_2400_t', bench: true}),
         'triklet, running image "generic_2400_t" (a bench image)');
     const written = 'generic_c3_lr1121_ac77';
-    assert.equal(writeVerdict({kind: 'bridge', image: 'generic_c3_lr1'}, written).ok, true);
+    const runs = writeVerdict({kind: 'bridge', image: 'generic_c3_lr1'}, written, [written], 'BAYCKRC RR2');
+    assert.deepEqual(runs, {ok: true, text: 'The board runs triklet for BAYCKRC RR2.'},
+        'an update of the same image answers as the old one: say what runs, not that it is new');
     const other = writeVerdict({kind: 'bridge', image: 'generic_2400_t'}, written);
     assert.equal(other.ok, false);
     assert.doesNotMatch(other.text, /generic/, 'the page never shows an image name');
@@ -446,9 +501,10 @@ test("the receiver's product is reached only through the UART with Serial RX on"
     assert.equal(portProblem(rows[1], 'inav', INTEGRATED), null);
     assert.match(portProblem(rows[2], 'inav', INTEGRATED), /UART2 has no Serial RX on.*Press Cancel.*Connect again/);
     assert.match(portProblem(rows[3], 'inav', INTEGRATED), /no Serial RX/);
-    assert.equal(defaultPort(rows, 'inav', null, INTEGRATED), 0);
-    assert.equal(defaultPort(rows, 'inav', 1, INTEGRATED), 0, 'a verify keeps to a ready port');
-    assert.equal(defaultPort(rows, 'inav', null, BRIDGE), 1, 'the bridge is unchanged');
+    assert.equal(defaultPort(rows, 'inav', INTEGRATED), 0);
+    assert.equal(defaultPort(rows, 'inav', BRIDGE), 1, 'the bridge is unchanged');
+    const two = parseSerialMap(SERIAL_INAV.replace('serial 2 1 57600', 'serial 2 64 115200'));
+    assert.equal(defaultPort(two, 'inav', INTEGRATED), null, 'of two Serial RX ports, the user picks');
 });
 
 test("an already-open echo is proof for the receiver's UART, and for nothing else", () => {
@@ -464,26 +520,27 @@ test("an already-open echo is proof for the receiver's UART, and for nothing els
 
 test("a receiver session opens passthrough on the Serial RX UART and sends nothing else", async () => {
     const link = new FakeFc(SERIAL_INAV, () => 'Port 0 already open.\r\nForwarding data to 0, power cycle to exit.\r\n');
-    const fc = new FlightController(link);
-    await fc.identify();
-    await fc.enterCli();
-    await fc.serialMap();
+    const fc = await cliSession(link);
     await assert.rejects(fc.passthrough(0, 420000), /Serial RX/, 'the bridge refuses the receiver UART');
     assert.match(await fc.passthrough(0, 420000, INTEGRATED), /confirmed by the FC: port 0/);
     assertReadOnly(link);
-    const other = new FlightController(new FakeFc(SERIAL_INAV, () => INAV_ECHO(1)));
-    await other.identify();
-    await other.enterCli();
-    await other.serialMap();
+    const other = await cliSession(new FakeFc(SERIAL_INAV, () => INAV_ECHO(1)));
     await assert.rejects(other.passthrough(1, 420000, INTEGRATED), /no Serial RX/);
 });
 
 test('INAV older than 9.0.0 is warned of, and nothing else is', () => {
-    assert.match(fcWarning('inav', '8.0.1'), /INAV 8\.0\.1 is older than 9\.0\.0/);
-    assert.match(fcWarning('inav', '?'), /could not be read/);
+    assert.match(fcWarning('inav', '8.0.1'), /needs INAV 9\.0\.0 or newer\. This flight controller runs INAV 8\.0\.1/);
+    assert.match(fcWarning('inav', '?'), /INAV version could not be read/);
     assert.equal(fcWarning('inav', '9.0.0'), null);
     assert.equal(fcWarning('inav', '9.0.1'), null);
-    assert.equal(fcWarning('bf', '4.5.3'), null);
+    assert.match(fcWarning('bf', '4.5.1'), /needs Betaflight 2025\.12\.5 or newer\. This flight controller runs Betaflight 4\.5\.1/);
+    assert.match(fcWarning('bf', '25.12.4'), /Betaflight 25\.12\.4/);
+    assert.equal(fcWarning('bf', '25.12.5'), null);
+    assert.equal(fcWarning('bf', '26.6.0'), null);
+    assert.equal(fcWarning('inav', '8.0.1', BRIDGE), null);
+    assert.match(fcWarning('inav', '7.1.2', BRIDGE), /needs INAV 8\.0\.0 or newer/);
+    assert.match(fcWarning('bf', '4.5.1', BRIDGE), /needs Betaflight 2025\.12\.5/);
+    assert.equal(fcWarning('bf', '25.12.5', BRIDGE), null);
 });
 
 const RX = {product_name: 'Acme RX', device_name: 'Acme RX', prior_target_name: 'Acme_Old_RX'};
@@ -514,7 +571,8 @@ test("DEVICE_INFO carries a triklet receiver's mark in hardwareVer", () => {
 test('the verdict after a receiver write wants the device name and triklet in it', () => {
     const ok = receiverVerdict({kind: 'elrs', name: 'Acme RX', version: '4.1.0', triklet: '0.3.8'}, RX);
     assert.equal(ok.ok, true);
-    assert.match(ok.text, /triklet 0\.3\.8 is written and running/);
+    assert.equal(ok.text, 'The receiver runs triklet 0.3.8 for Acme RX.');
+    assert.doesNotMatch(ok.text, /new|written/, 'the same release written again answers as before');
     const stock = receiverVerdict({kind: 'elrs', name: 'Acme RX', version: '4.1.0', triklet: null}, RX);
     assert.equal(stock.ok, false, 'stock ExpressLRS configured as the product is not the write');
     assert.match(stock.text, /without triklet/);

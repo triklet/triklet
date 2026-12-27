@@ -44,6 +44,7 @@ static const uint8_t kDumlIdPhotoSubMode = 0xFB;
 static const uint8_t kDumlSetPairing = 0x07;
 static const uint8_t kDumlIdSetPairingPin = 0x45;
 static const uint8_t kDumlIdPairingApproval = 0x46;
+static const uint8_t kDumlPairingApproved = 0x01;
 static const uint8_t kDumlSetBattery = 0x0D;
 static const uint8_t kDumlIdBattery = 0x02;
 static const uint8_t kDumlSetWake = 0x53;
@@ -122,6 +123,8 @@ enum class DumlPairingStatus : uint8_t
 };
 
 bool dumlPairingStatus(const uint8_t *payload, uint16_t len, DumlPairingStatus &s);
+
+bool dumlPairingApproved(const uint8_t *payload, uint16_t len);
 
 static const uint8_t kDumlStateRecordingBit = 1u << 7;
 static const uint8_t kDumlStateFinalisingBit = 1u << 6;

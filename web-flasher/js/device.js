@@ -8,7 +8,7 @@ import {sleep} from './link.js';
 const TRIGGER_MS = 10000;
 const BRIDGE_MS = 4000;
 
-export async function identifyDevice(link, log) {
+export async function identifyDevice(link, log, noun = 'board') {
     link.clear();
     for (let i = 0; i < 3; i++) {
         const device = await probeElrs(link);
@@ -25,9 +25,9 @@ export async function identifyDevice(link, log) {
     }
     const bridge = await awaitBridge(link, log, BRIDGE_MS);
     if (bridge) return bridge;
-    throw new StepError('Nothing answered on that port: neither an ExpressLRS receiver nor a triklet bridge.',
-        'Check that the battery is plugged in (USB alone may not power the receiver), that you picked the port the ' +
-        'bridge is wired to, and that TX and RX are not swapped. ' + POWER_CYCLE);
+    throw new StepError('Nothing answered on that port: neither an ExpressLRS receiver nor triklet.',
+        `Check that the battery is plugged in (USB alone may not power the ${noun}), that you picked the port ` +
+        `the ${noun} is wired to, and that TX and RX are not swapped. ` + POWER_CYCLE);
 }
 
 export async function leftForwarding(link) {

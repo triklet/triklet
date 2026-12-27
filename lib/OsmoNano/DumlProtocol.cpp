@@ -263,6 +263,11 @@ bool dumlBuildPairingApproval(uint16_t seq, uint8_t *out, uint16_t outCap, uint1
                      kDumlRecvWifi, out, outCap, outLen);
 }
 
+bool dumlPairingApproved(const uint8_t *payload, uint16_t len)
+{
+    return payload != nullptr && len >= 1 && payload[0] == kDumlPairingApproved;
+}
+
 bool dumlPairingStatus(const uint8_t *payload, uint16_t len, DumlPairingStatus &s)
 {
     if (payload == nullptr || len < 2 || payload[0] != 0x00)

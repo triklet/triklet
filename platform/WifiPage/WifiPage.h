@@ -28,6 +28,10 @@ bool wifiPageTake(AsyncWebServerRequest *r);
 
 void wifiPageUpdate();
 
+void wifiPageClose();
+
+bool wifiPageOpen();
+
 struct WifiPageLoad
 {
     uint32_t responses;

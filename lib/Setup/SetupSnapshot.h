@@ -108,6 +108,8 @@ struct SetupSnapshot
     bool cameraFunctionAtBoot;
     bool lazyStartAtBoot;
 
+    uint8_t maxAux;
+
     Diagnostics conditions;
 
     SetupSnapshot()
@@ -125,7 +127,7 @@ struct SetupSnapshot
           identifyRejection(ChannelIdentify::Rejection::None), identifyAux(0), identifyMoved(0),
           identifyElapsedMs(0),
           osd(), fcBaud(0), apUp(false), ip(), apSsid(), target(""), firmware(""), update(), cameraFunctionAtBoot(true), lazyStartAtBoot(false),
-          conditions()
+          maxAux(ControlSample::kMaxAux), conditions()
     {
     }
 };

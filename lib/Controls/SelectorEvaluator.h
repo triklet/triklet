@@ -5,6 +5,7 @@
 #include "ControlEvaluator.h"
 #include "MinInterval.h"
 #include "RangeEvaluator.h"
+#include "StableLevel.h"
 
 class SelectorEvaluator : public ControlEvaluator
 {
@@ -21,8 +22,6 @@ public:
     void rebaseline() override { haveEpoch_ = false; }
 
 private:
-    static const uint8_t kNone = 0xFF;
-
     void baseline(const ControlSample &s);
     uint8_t region() const;
 
@@ -32,9 +31,7 @@ private:
     RangeEvaluator edge_[kSelectorMaxRegions - 1];
     MinInterval spacing_;
 
-    uint8_t runRegion_;
-    uint8_t consecutive_;
-    uint8_t fired_;
+    StableLevel<uint8_t> region_;
 
     uint32_t epoch_;
     bool haveEpoch_;

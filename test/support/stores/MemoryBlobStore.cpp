@@ -29,10 +29,14 @@ BlobRead MemoryBlobStore::read(uint8_t key, uint8_t *buf, uint16_t &len)
         return BlobRead::Failed;
     }
     Slot &s = slots[key];
+    s.reads++;
 
     if (s.fault == Fault::FailRead)
     {
-        s.fault = Fault::None;
+        if (--s.arg == 0)
+        {
+            s.fault = Fault::None;
+        }
         return BlobRead::Failed;
     }
     if (s.len == 0)
@@ -124,10 +128,19 @@ void MemoryBlobStore::failNextErase(uint8_t key)
     }
 }
 
-void MemoryBlobStore::failNextRead(uint8_t key)
+void MemoryBlobStore::failNextRead(uint8_t key, uint16_t times)
 {
-    if (key < kMaxKeys)
+    if (key < kMaxKeys && times != 0)
+    {
         slots[key].fault = Fault::FailRead;
+        slots[key].arg = times;
+    }
+}
+
+void MemoryBlobStore::failBootLoad(uint8_t keyA, uint8_t keyB)
+{
+    failNextRead(keyA, 2);
+    failNextRead(keyB, 2);
 }
 
 void MemoryBlobStore::corruptNextRead(uint8_t key, uint16_t offset)
@@ -147,4 +160,9 @@ uint16_t MemoryBlobStore::rawLength(uint8_t key) const
 const uint8_t *MemoryBlobStore::raw(uint8_t key) const
 {
     return (key < kMaxKeys) ? slots[key].bytes : nullptr;
+}
+
+uint16_t MemoryBlobStore::reads(uint8_t key) const
+{
+    return (key < kMaxKeys) ? slots[key].reads : 0;
 }

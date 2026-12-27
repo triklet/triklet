@@ -83,6 +83,10 @@ export class FlightController {
     }
 
     async passthrough(ident, baud, product = BRIDGE) {
+        if (this.forwarding) {
+            throw new StepError('The flight controller is still forwarding from the last attempt, so it cannot ' +
+                'open passthrough again.', POWER_CYCLE);
+        }
         const refusal = passthroughRefusal(this.ports, ident, this.flavor, product);
         if (refusal) {
             throw new StepError(refusal,
