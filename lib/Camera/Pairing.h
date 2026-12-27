@@ -47,6 +47,7 @@ enum class PairingStart : uint8_t
     SetFull,
     NotServed,
     KeyStoreFull,
+    SetUnread,
 };
 
 class Pairing

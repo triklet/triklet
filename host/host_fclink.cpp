@@ -410,9 +410,10 @@ void runLink(uint32_t seconds)
             printf("   t=%7lu ms  state -> %s", (unsigned long)(now - t0), fcStateName(state));
             if (state != FcState::Identifying)
             {
-                const FcVersion v = link.version();
-                printf("  %s %u.%u.%u  API %u.%u", variantName(link.variant()), v.major, v.minor,
-                       v.patch, link.apiMajor(), link.apiMinor());
+                char version[24];
+                fcVersionText(link.variant(), link.version(), version, sizeof version);
+                printf("  %s %s  API %u.%u", variantName(link.variant()), version, link.apiMajor(),
+                       link.apiMinor());
             }
             printf("\n");
         }
@@ -446,10 +447,11 @@ void runLink(uint32_t seconds)
         yieldMs(1);
     }
 
-    const FcVersion v = link.version();
-    printf("   summary: state %s, %s %u.%u.%u API %u.%u, qualified %d, camera control %s, osd %s\n",
-           fcStateName(link.state()), variantName(link.variant()), v.major, v.minor, v.patch,
-           link.apiMajor(), link.apiMinor(), link.qualified() ? 1 : 0,
+    char version[24];
+    fcVersionText(link.variant(), link.version(), version, sizeof version);
+    printf("   summary: state %s, %s %s API %u.%u, qualified %d, camera control %s, osd %s\n",
+           fcStateName(link.state()), variantName(link.variant()), version, link.apiMajor(),
+           link.apiMinor(), link.qualified() ? 1 : 0,
            link.cameraControlPermitted() ? "permitted" : "suppressed",
            link.osdCapable() ? "capable" : "not established");
     printf("   %lu samples, %lu continuity losses, %u consecutive timeouts now, %lu unmatched, %lu discards\n",

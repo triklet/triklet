@@ -15,7 +15,7 @@ public:
     static const uint32_t kRetryMs = 5000;
 
     void redetected();
-    void update(uint32_t now);
+    void update(uint32_t now, const MspClient::Reply &r);
 
     void setRxMapWanted(bool wanted) { rxMapWanted_ = wanted; }
 

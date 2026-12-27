@@ -41,6 +41,14 @@ public:
         return (waitTicks != 0 || port_.waiting()) && port_.receive(out, waitTicks);
     }
 
+    void discard()
+    {
+        Record r;
+        while (receive(r, 0))
+        {
+        }
+    }
+
     uint32_t dropped() const { return dropped_.load(std::memory_order_relaxed); }
 
 private:

@@ -93,7 +93,7 @@ uint8_t NvsEvidence::seed()
             return (snapshot == 1) ? kSeedPairGen1 : kSeedPairGen2;
         }
 
-        const ConfigAgainstPaired against = {&set, nullptr};
+        const ConfigAgainstPaired against = {&set, nullptr, ControlSample::kMaxAux};
         if (!configs.commit(configFor(snapshot), against).ok())
         {
             return (snapshot == 1) ? kSeedConfigGen1 : kSeedConfigGen2;

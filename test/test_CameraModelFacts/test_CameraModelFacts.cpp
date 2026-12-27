@@ -117,14 +117,6 @@ void a_reported_id_places_its_row_within_its_protocol()
     }
 }
 
-void a_candidate_is_shown_by_its_row_or_its_maker()
-{
-    TEST_ASSERT_EQUAL_STRING("GoPro HERO12 Black", cameraShownName(AdvertIdentity(CameraMaker::GoPro, CameraModel::GoPro)));
-    TEST_ASSERT_EQUAL_STRING("GoPro", cameraShownName(AdvertIdentity(CameraMaker::GoPro, CameraModel::Unknown)));
-    TEST_ASSERT_EQUAL_STRING("DJI Osmo Action 6", cameraShownName(AdvertIdentity(CameraMaker::Dji, CameraModel::OsmoAction6)));
-    TEST_ASSERT_EQUAL_STRING("", cameraShownName(AdvertIdentity()));
-}
-
 int main()
 {
     UNITY_BEGIN();
@@ -134,6 +126,5 @@ int main()
     RUN_TEST(the_registry_takes_one_driver_per_protocol);
     RUN_TEST(an_advertised_id_places_its_row_within_its_maker);
     RUN_TEST(a_reported_id_places_its_row_within_its_protocol);
-    RUN_TEST(a_candidate_is_shown_by_its_row_or_its_maker);
     return UNITY_END();
 }

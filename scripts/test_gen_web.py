@@ -8,8 +8,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_web import (PAGE, PRODUCTS, ROOT, Refused, check_dictionaries, check_omitted, cut_regions,  # noqa: E402
-                     gzip_bytes, load_dictionaries, shipped_page, strip_comments)
+from gen_web import (PAGE, PRODUCTS, ROOT, Refused, check_dictionaries, check_omitted, code_table,  # noqa: E402
+                     cut_regions, embed_codes, gzip_bytes, load_codes, load_dictionaries, shipped_page,
+                     strip_comments, _cpp_code)
 
 RAW = b'<!doctype html><title>triklet</title>' * 64
 
@@ -116,7 +117,7 @@ class CutRegions(unittest.TestCase):
 
 class ProductKeys(unittest.TestCase):
     PAGE = (b'<!-- @only receiver -->\n<p data-t="rx.only"></p>\n<!-- @end -->\n<p data-t="both.key"></p>\n'
-            b'<script>var LANGS=__LANGS__;</script>')
+            b'<script>var LANGS=__LANGS__, CODES=__CODES__;</script>')
     EN = {'rx.only': 'Receiver', 'both.key': 'Both'}
 
     def test_a_key_only_a_cut_region_names_is_dropped_from_that_product(self):
@@ -152,18 +153,18 @@ class ProductKeys(unittest.TestCase):
 
 class OmittedNames(unittest.TestCase):
     def test_a_read_of_a_name_the_receivers_snapshot_omits_is_found(self):
-        page = b'<script>var a=S.fc.state, b=S.cameras.list, c=S.fcSupported;</script>'
+        page = b'<script>var a=S.rc.current, b=S.cameras.list, c=S.osd, d=S.fc.state;</script>'
         self.assertEqual(check_omitted(page, 'standalone'), [])
         problems = check_omitted(page, 'receiver')
         self.assertEqual(len(problems), 2)
-        self.assertIn('reads S.fc,', problems[0])
-        self.assertIn('reads S.fcSupported,', problems[1])
+        self.assertIn('reads S.osd,', problems[0])
+        self.assertIn('reads S.rc,', problems[1])
 
     def test_a_name_that_only_starts_like_an_omitted_one_is_not(self):
         self.assertEqual(check_omitted(b'<script>var a=S.rcx, b=S.osdSend, c=MS.rc;</script>', 'receiver'), [])
 
     def test_a_planted_read_refuses_the_receivers_page_and_not_the_standalones(self):
-        page = b'<script>var LANGS=__LANGS__;\n/* @only standalone */\nvar m=S.monitor;\n/* @end */\nvar u=S.update;</script>'
+        page = b'<script>var LANGS=__LANGS__, CODES=__CODES__;\n/* @only standalone */\nvar m=S.monitor;\n/* @end */\nvar u=S.update;</script>'
         with self.assertRaises(Refused) as e:
             shipped_page('receiver', page, {'en': {}})
         self.assertIn("reads S.update, which the receiver's snapshot leaves out", str(e.exception))
@@ -177,7 +178,96 @@ class OmittedNames(unittest.TestCase):
         self.assertTrue(block, 'SnapshotJson.h holds no SnapshotSection namespace')
         sections = [name[0].lower() + name[1:] for name in re.findall(r'\b(\w+)\s*=', block.group(1)) if name != 'All']
         self.assertTrue(sections)
-        self.assertEqual(sorted(PRODUCTS['receiver'].omits), sorted(sections))
+        self.assertEqual(sorted(PRODUCTS['receiver'].omits), sorted(set(sections) - {'fc', 'fcSupported'}))
+
+
+class CodeTables(unittest.TestCase):
+    ENUM = '''
+enum class Colour : uint8_t
+{
+    Red,       // first
+    Green = 1, /* the second, "quoted" */
+    Blue,
+};
+'''
+    NAMER = '''
+inline const char *colourName(Colour c)
+{
+    switch (c)
+    {
+    case Colour::Red:
+        return "Red";
+    case Colour::Green:
+    case Colour::Blue:
+        return "Cool";
+    }
+    return "?";
+}
+'''
+
+    def table(self, enum=ENUM, namer=NAMER, name='colourName'):
+        return code_table('Colour', _cpp_code(enum), name, _cpp_code(namer), ('enum.h', 'namer.h'))
+
+    def test_a_switch_names_each_value_in_value_order(self):
+        self.assertEqual(self.table(), ['Red', 'Cool', 'Cool'])
+
+    def test_a_case_that_breaks_takes_the_name_returned_after_the_switch(self):
+        namer = self.NAMER.replace('return "Red";', 'break;').replace('return "?";', 'return "";')
+        self.assertEqual(self.table(namer=namer), ['', 'Cool', 'Cool'])
+
+    def test_a_table_of_rows_names_each_value(self):
+        rows = 'const Row kRows[] = {\n    // none\n    {Colour::Red, 3, "Red", kA},\n    {Colour::Green, 4, "Green", kB},\n    {Colour::Blue, 5,\n     "Blue", kC},\n};'
+        self.assertEqual(self.table(namer=rows, name='kRows[]'), ['Red', 'Green', 'Blue'])
+
+    def test_a_value_left_unnamed_is_refused(self):
+        with self.assertRaises(Refused) as e:
+            self.table(namer=self.NAMER.replace('    case Colour::Blue:\n', ''))
+        self.assertIn('names no Blue', str(e.exception))
+
+    def test_a_name_for_no_value_is_refused(self):
+        with self.assertRaises(Refused) as e:
+            self.table(enum=self.ENUM.replace('    Blue,\n', ''))
+        self.assertIn('names Blue, which Colour does not define', str(e.exception))
+
+    def test_a_case_that_returns_no_literal_is_refused(self):
+        with self.assertRaises(Refused) as e:
+            self.table(namer=self.NAMER.replace('return "Red";', 'return kRed;'))
+        self.assertIn('not a returned name', str(e.exception))
+
+    def test_values_with_a_gap_are_refused(self):
+        with self.assertRaises(Refused) as e:
+            self.table(enum=self.ENUM.replace('Blue,', 'Blue = 5,'))
+        self.assertIn('does not number its values 0 to 2', str(e.exception))
+
+    def test_a_missing_namer_is_refused(self):
+        with self.assertRaises(Refused):
+            self.table(name='hueName')
+
+    def test_the_tables_go_into_the_page_once(self):
+        self.assertEqual(embed_codes(b'var C=__CODES__;', {'a': ['x', '</']}), b'var C={"a":["x","<\\/"]};')
+        with self.assertRaises(Refused):
+            embed_codes(b'var C=1;', {})
+
+    def test_the_firmwares_tables_are_read_from_its_source(self):
+        codes = load_codes()
+        self.assertEqual(codes['support'], ['Unsupported', 'Expected', 'Verified'])
+        self.assertEqual(codes['maker'], ['', 'GoPro', 'DJI'])
+        self.assertEqual(codes['model'][:3], ['', 'GoPro HERO12 Black', 'DJI Osmo Nano'])
+        self.assertEqual(codes['kind'], ['Trigger', 'Switch', 'Selector'])
+        self.assertEqual(codes['c'][-1], 'InternalFault')
+
+    UNNAMED = {'guidance'}
+
+    def test_every_key_the_snapshot_sends_as_a_value_has_a_table(self):
+        with open(os.path.join(ROOT, 'lib', 'Setup', 'SnapshotJson.cpp'), encoding='utf-8') as fh:
+            src = _cpp_code(fh.read())
+        keys = re.findall(r'j\.key\("(\w+)"\);\s*(?:if\s*\([^()]*\)\s*)?code\(j,', src)
+        self.assertEqual(len(keys), len(re.findall(r'\bcode\(j,', src)), 'a code() whose key this does not read')
+        self.assertEqual(set(keys) - self.UNNAMED, set(load_codes()))
+
+    def test_a_product_carries_its_own_tables(self):
+        self.assertEqual(set(load_codes(keys=PRODUCTS['receiver'].codes)), {'model', 'maker', 'support', 'presence', 'kind'})
+        self.assertIsNone(PRODUCTS['standalone'].codes)
 
 
 class TheRealPage(unittest.TestCase):

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "ConfigDocument.h"
+#include "ControlSample.h"
 
 enum class ConfigField : uint8_t
 {
@@ -145,7 +146,12 @@ public:
     static Verdict checkDocument(const ConfigDocument &doc);
 
     static Verdict check(const ConfigDocument &doc, const PairSet &paired,
-                         const ConfigDocument *stored = nullptr);
+                         const ConfigDocument *stored = nullptr, uint8_t maxAux = ControlSample::kMaxAux);
+
+    static bool auxAllowed(uint8_t aux, uint8_t saved, uint8_t maxAux)
+    {
+        return aux <= ControlSample::kMaxAux && (aux <= maxAux || aux == saved);
+    }
 };
 
 class PairValidate

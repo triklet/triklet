@@ -5,6 +5,7 @@
 #include "ConfigValidate.h"
 #include "MemoryBlobStore.h"
 #include "SnapshotStore.h"
+#include "StoreSeed.h"
 #include "TextCopy.h"
 
 void setUp()
@@ -108,12 +109,6 @@ void placeConfig(uint8_t key, const ConfigDocument &d, uint32_t gen)
     const uint16_t n = SnapshotCodec::encodeConfig(d, gen, buf, (uint16_t)sizeof(buf));
     TEST_ASSERT_TRUE(n > 0);
     TEST_ASSERT_TRUE(blobs.write(key, buf, n));
-}
-
-void placeJunk(uint8_t key)
-{
-    const uint8_t junk[16] = {0};
-    TEST_ASSERT_TRUE(blobs.write(key, junk, sizeof(junk)));
 }
 
 void holdFirstInKeyA(ConfigStore &store, const PairSet &p)
@@ -318,7 +313,7 @@ void one_unusable_key_loads_the_other_and_reports_degraded()
     TEST_ASSERT_EQUAL((int)LoadResult::Ok, (int)both.load(out, ConfigValidate::checkDocument, defaults));
     TEST_ASSERT_EQUAL_STRING("SECOND", out.bridge.setupSsid);
 
-    placeJunk(kConfigKeyA);
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyA));
 
     ConfigStore reader(kConfigKeyA, kConfigKeyB);
     TEST_ASSERT_EQUAL((int)LoadResult::Degraded, (int)reader.load(out, ConfigValidate::checkDocument, defaults));
@@ -331,8 +326,8 @@ void nothing_usable_loads_the_defaults_and_reports_reset()
     const PairSet p = twoPaired();
     const ConfigDefaulter defaults{&p};
 
-    placeJunk(kConfigKeyA);
-    placeJunk(kConfigKeyB);
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyA));
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyB));
     ConfigStore store(kConfigKeyA, kConfigKeyB);
 
     ConfigDocument out;
@@ -372,7 +367,7 @@ void a_store_is_blank_only_when_both_keys_are_absent()
                               "a failed read passed for a key holding nothing");
 
     blobs = MemoryBlobStore();
-    placeJunk(kConfigKeyB);
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyB));
     ConfigStore b(kConfigKeyA, kConfigKeyB);
     TEST_ASSERT_EQUAL((int)LoadResult::Reset, (int)b.load(out, ConfigValidate::checkDocument, defaults));
 }
@@ -724,8 +719,8 @@ void a_commit_out_of_reset_fills_both_keys_that_hold_nothing_usable()
     const ConfigValid valid{&p};
     const ConfigDefaulter defaults{&p};
 
-    placeJunk(kConfigKeyA);
-    placeJunk(kConfigKeyB);
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyA));
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyB));
     ConfigStore store(kConfigKeyA, kConfigKeyB);
     ConfigDocument out;
     TEST_ASSERT_EQUAL((int)LoadResult::Reset, (int)store.load(out, ConfigValidate::checkDocument, defaults));
@@ -746,7 +741,7 @@ void a_commit_out_of_reset_reports_degraded_while_a_newer_snapshot_is_spared()
     const ConfigDefaulter defaults{&p};
 
     uint8_t forged[SnapshotCodec::kConfigBytes];
-    placeJunk(kConfigKeyA);
+    TEST_ASSERT_TRUE(placeJunk(kConfigKeyA));
     (void)placeNewerSchema(kConfigKeyB, p, 99, forged);
     ConfigStore store(kConfigKeyA, kConfigKeyB);
     ConfigDocument out;

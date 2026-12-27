@@ -4,7 +4,7 @@
 
 #include "CameraMode.h"
 #include "ControlSample.h"
-#include "PushButton.h"
+#include "MinInterval.h"
 #include "RangeEvaluator.h"
 
 static const uint8_t kSelectorMaxRegions = kCameraCanonicalModes;
@@ -90,7 +90,7 @@ public:
         SelectorLayout layout = {2, {CameraMode::Video, CameraMode::Photo, CameraMode::Other}};
 
         uint16_t hysteresisUs = RangeEvaluator::kDefaultHysteresisUs;
-        uint32_t minIntervalMs = PushButton::kDefaultMinIntervalMs;
+        uint32_t minIntervalMs = MinInterval::kDefaultMs;
     };
 
     virtual ~ControlEvaluator() {}

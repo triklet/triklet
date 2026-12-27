@@ -144,6 +144,38 @@ void an_aux_beyond_the_sample_buffer_is_refused()
     TEST_ASSERT_TRUE(ConfigValidate::check(d, p).ok);
 }
 
+void an_aux_past_the_host_s_channels_is_refused_unless_stored()
+{
+    const PairSet p = twoPaired();
+    ConfigDocument stored = ConfigDefaults::make(p);
+    stored.bridge.record.aux = 10;
+    stored.bridge.record.range = {1700, 2100};
+    TEST_ASSERT_TRUE(ConfigValidate::check(stored, p, &stored, 8).ok);
+
+    ConfigDocument d = stored;
+    d.bridge.mode.aux = 9;
+    const Verdict v = ConfigValidate::check(d, p, &stored, 8);
+    TEST_ASSERT_EQUAL((int)ConfigReason::AuxOutOfRange, (int)v.reason);
+    TEST_ASSERT_EQUAL((int)ConfigField::ModeControl, (int)v.field);
+    d.bridge.mode.aux = 8;
+    TEST_ASSERT_TRUE(ConfigValidate::check(d, p, &stored, 8).ok);
+
+    d.bridge.record.aux = 11;
+    TEST_ASSERT_EQUAL((int)ConfigReason::AuxOutOfRange, (int)ConfigValidate::check(d, p, &stored, 8).reason);
+    TEST_ASSERT_TRUE(ConfigValidate::checkDocument(d).ok);
+}
+
+void the_aux_rule_keeps_the_saved_channel_under_the_buffer_s_ceiling()
+{
+    TEST_ASSERT_TRUE(ConfigValidate::auxAllowed(0, 0, 4));
+    TEST_ASSERT_TRUE(ConfigValidate::auxAllowed(4, 0, 4));
+    TEST_ASSERT_FALSE(ConfigValidate::auxAllowed(5, 0, 4));
+    TEST_ASSERT_FALSE(ConfigValidate::auxAllowed(9, 3, 8));
+    TEST_ASSERT_TRUE(ConfigValidate::auxAllowed(10, 10, 8));
+    TEST_ASSERT_TRUE(ConfigValidate::auxAllowed(ControlSample::kMaxAux, ControlSample::kMaxAux, 4));
+    TEST_ASSERT_FALSE(ConfigValidate::auxAllowed(ControlSample::kMaxAux + 1, 0, ControlSample::kMaxAux));
+}
+
 void a_range_that_is_disordered_or_too_narrow_is_refused()
 {
     const PairSet p = twoPaired();
@@ -482,6 +514,8 @@ int main(int, char **)
     RUN_TEST(only_the_three_canonical_modes_may_be_enabled);
     RUN_TEST(each_kind_is_refused_for_an_action_it_may_not_drive);
     RUN_TEST(an_aux_beyond_the_sample_buffer_is_refused);
+    RUN_TEST(an_aux_past_the_host_s_channels_is_refused_unless_stored);
+    RUN_TEST(the_aux_rule_keeps_the_saved_channel_under_the_buffer_s_ceiling);
     RUN_TEST(a_range_that_is_disordered_or_too_narrow_is_refused);
     RUN_TEST(a_range_no_evaluated_value_can_enter_is_refused);
     RUN_TEST(a_selector_boundary_that_leaves_a_region_unreachable_is_refused);

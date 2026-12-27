@@ -5,6 +5,7 @@
 #include <lwip/opt.h>
 
 #include <new>
+#include <string.h>
 
 #include "FrameWrite.h"
 #include "PageAdmission.h"
@@ -23,6 +24,8 @@ namespace
 {
 
 const char kBusyHtml[] = "<!doctype html><meta http-equiv=\"refresh\" content=\"1\"><p>Busy, retrying&hellip;</p>";
+const char kStoppedHtml[] =
+    "<!doctype html><p>triklet has stopped for a firmware update. Restart the receiver to use it again.</p>";
 
 AsyncEventSource gEvents("/events");
 WifiPageGuard gGuard = {0, 0};
@@ -55,7 +58,6 @@ void abortOnTimeout(void *, AsyncClient *c, uint32_t)
 
 const char kFrameHead[] = "event: status\ndata: ";
 const char kFrameTail[] = "\n\n";
-const char kSuperseded[] = "event: superseded\ndata: \n\n";
 
 const size_t kWindowBytes = 1024;
 char *gWindow = nullptr;
@@ -68,15 +70,32 @@ struct Stream
     StreamFrame frame;
     uint32_t sentSeq;
     uint32_t opened;
-    bool noticed;
+    const char *notice;
     bool reset;
 };
+
+bool streamAdvance(Stream &s, Pass &pass);
+
+void endLimits(Stream &s, uint32_t now)
+{
+    s.drain.supersede(now);
+    s.socket->setAckTimeout(kSupersededAckMs);
+}
+
+void endStream(Stream &s, const char *notice, uint32_t now)
+{
+    s.notice = notice;
+    s.frame.begin((uint16_t)strlen(notice), 0, 0, now);
+    endLimits(s, now);
+}
 
 const size_t kStreamMax = 4;
 Stream gStreams[kStreamMax] = {};
 Stream *gNewest = nullptr;
 uint32_t gOpened = 0;
 RtosWord<uint32_t> gStreamCount(0);
+
+RtosWord<bool> gClosed(false);
 
 Stream *slotOf(void *arg, const AsyncClient *c)
 {
@@ -118,10 +137,30 @@ void streamPoll(void *arg, AsyncClient *c)
 
 void streamAck(void *arg, AsyncClient *c, size_t len, uint32_t)
 {
-    RtosLock::Held held(gPageLock);
-    if (Stream *const s = slotOf(arg, c))
+    bool wrote = false;
+    bool done = false;
     {
-        s->frame.acked(len);
+        RtosLock::Held held(gPageLock);
+        Stream *const s = slotOf(arg, c);
+        if (s != nullptr)
+        {
+            s->frame.acked(len);
+        }
+        if (s != nullptr && s->notice != nullptr && !s->reset)
+        {
+            Pass pass = {millis(), false};
+            (void)streamAdvance(*s, pass);
+            wrote = pass.wrote;
+            done = gClosed.get() && !s->frame.writing() && s->frame.unacked() == 0;
+        }
+    }
+    if (done)
+    {
+        c->close();
+    }
+    if (wrote)
+    {
+        observe();
     }
 }
 
@@ -145,7 +184,7 @@ Stream *evictedSlot()
     {
         const Stream &s = gStreams[i];
         opened[i] = s.opened;
-        done[i] = s.reset || (s.noticed && !s.frame.writing() && s.frame.unacked() == 0);
+        done[i] = s.reset || (s.notice != nullptr && !s.frame.writing() && s.frame.unacked() == 0);
     }
     const size_t newest = gNewest != nullptr ? (size_t)(gNewest - gStreams) : kStreamMax;
     Stream &s = gStreams[streamToEvict(opened, done, kStreamMax, newest)];
@@ -171,18 +210,26 @@ void streamConnected(AsyncEventSourceClient *source)
         {
             gStreamCount.set(gStreamCount.get() + 1);
         }
-        *s = Stream{source, socket, {}, {}, 0, ++gOpened, false, false};
+        *s = Stream{source, socket, {}, {}, 0, ++gOpened, nullptr, false};
         s->drain.open(now);
         socket->setAckTimeout(kSseAckTimeoutMs);
         socket->onTimeout(streamTimeout, s);
         socket->onPoll(streamPoll, s);
         socket->onAck(streamAck, s);
-        if (gNewest != nullptr)
+        if (gClosed.get())
         {
-            gNewest->drain.supersede(now);
-            gNewest->socket->setAckTimeout(kSupersededAckMs);
+            Pass pass = {now, false};
+            endStream(*s, kClosedNotice, now);
+            (void)streamAdvance(*s, pass);
         }
-        gNewest = s;
+        else
+        {
+            if (gNewest != nullptr)
+            {
+                endLimits(*gNewest, now);
+            }
+            gNewest = s;
+        }
     }
     observe();
 }
@@ -413,6 +460,7 @@ public:
 
     bool filled() const { return _state != RESPONSE_SETUP; }
     bool document() const { return filled() && body_ == nullptr; }
+    bool writing() const { return frame_.writing(); }
 
     void fill(AsyncWebServerRequest *r, int code, const char *type, const char *body, size_t len, uint32_t now,
               uint32_t generation = 0)
@@ -477,10 +525,9 @@ void sendOrAbort(AsyncWebServerRequest *r, AsyncWebServerResponse *resp)
     r->send(resp);
 }
 
-void sendBusy(AsyncWebServerRequest *r)
+void sendHtml(AsyncWebServerRequest *r, const char *html)
 {
-    sendOrAbort(r, new (std::nothrow)
-                       InPlaceResponse(503, "text/html", (const uint8_t *)kBusyHtml, sizeof kBusyHtml - 1));
+    sendOrAbort(r, new (std::nothrow) InPlaceResponse(503, "text/html", (const uint8_t *)html, strlen(html)));
 }
 
 bool sendBody(AsyncWebServerRequest *r, const WifiPageAsset &asset, bool pageOwn)
@@ -501,7 +548,7 @@ void sendAsset(AsyncWebServerRequest *r, const WifiPageAsset &asset, bool pageOw
     {
         RtosLock::Held held(gPageLock);
         const size_t waiting = gWaitingCount.get();
-        const bool ahead = gInFlight != 0 || waiting != 0;
+        const bool ahead = !gClosed.get() && (gInFlight != 0 || waiting != 0);
         admit = pageAdmit(ahead, waiting, kWaitingMax, !ahead && pageOwn && heapShort(), pageOwn);
         Waiting &w = gWaiting[(gWaitingHead + waiting) % kWaitingMax];
         if (admit == PageAdmit::Wait && !holdAnswer(w.request, r))
@@ -526,8 +573,34 @@ void sendAsset(AsyncWebServerRequest *r, const WifiPageAsset &asset, bool pageOw
     }
     if (admit == PageAdmit::Busy)
     {
-        sendBusy(r);
+        sendHtml(r, kBusyHtml);
     }
+}
+
+AsyncWebServerRequest *takeWaiting(const Waiting *&w)
+{
+    Waiting &head = gWaiting[gWaitingHead];
+    AsyncWebServerRequest *const r = head.request.get();
+    head.request.release();
+    gWaitingHead = (gWaitingHead + 1) % kWaitingMax;
+    gWaitingCount.set(gWaitingCount.get() - 1);
+    w = &head;
+    return r;
+}
+
+bool startWaiting(AsyncWebServerRequest *r, const Waiting &w, const char *refusal, uint32_t now)
+{
+    HeldResponse &response = heldResponse(r);
+    if (refusal != nullptr)
+    {
+        response.fill(r, 503, "text/html", refusal, strlen(refusal), now);
+    }
+    else
+    {
+        gInFlight++;
+        response.file(r, w.asset, w.pageOwn, now);
+    }
+    return startBody(r);
 }
 
 void startNext()
@@ -536,32 +609,18 @@ void startNext()
     while (gWaitingCount.get() != 0)
     {
         RtosLock::Held held(gPageLock);
-        const size_t waiting = gWaitingCount.get();
-        if (gInFlight != 0 || waiting == 0)
+        if (gInFlight != 0 || gWaitingCount.get() == 0)
         {
             break;
         }
-        Waiting &next = gWaiting[gWaitingHead];
-        AsyncWebServerRequest *const r = next.request.get();
-        next.request.release();
-        gWaitingHead = (gWaitingHead + 1) % kWaitingMax;
-        gWaitingCount.set((uint32_t)(waiting - 1));
+        const Waiting *w;
+        AsyncWebServerRequest *const r = takeWaiting(w);
         if (r == nullptr)
         {
             continue;
         }
-        HeldResponse &response = heldResponse(r);
-        const bool busy = next.pageOwn && heapShort();
-        if (busy)
-        {
-            response.fill(r, 503, "text/html", kBusyHtml, sizeof kBusyHtml - 1, millis());
-        }
-        else
-        {
-            gInFlight++;
-            response.file(r, next.asset, next.pageOwn, millis());
-        }
-        wrote |= startBody(r);
+        const bool busy = w->pageOwn && heapShort();
+        wrote |= startWaiting(r, *w, busy ? kBusyHtml : nullptr, millis());
         if (!busy)
         {
             break;
@@ -589,6 +648,12 @@ void handlePost(AsyncWebServerRequest *r, const WifiRoute &route)
     wifiSend(r, a);
 }
 
+bool answerHeld(AsyncWebServerRequest *r, const WifiAnswer &a, uint32_t now)
+{
+    heldResponse(r).answer(r, a, now);
+    return startBody(r);
+}
+
 void answerPending()
 {
     WifiAnswer a;
@@ -601,8 +666,7 @@ void answerPending()
         RtosLock::Held held(gPageLock);
         if (AsyncWebServerRequest *const r = gPost.get())
         {
-            heldResponse(r).answer(r, a, millis());
-            wrote = startBody(r);
+            wrote = answerHeld(r, a, millis());
         }
         release();
     }
@@ -619,10 +683,10 @@ bool streamLive(const Stream &s)
 
 bool streamAdvance(Stream &s, Pass &pass)
 {
-    switch (advanceFrame(s.socket, s.frame, s.noticed ? kSuperseded : kFrameHead, nullptr, kFrameTail, pass))
+    switch (advanceFrame(s.socket, s.frame, s.notice != nullptr ? s.notice : kFrameHead, nullptr, kFrameTail, pass))
     {
     case Go::Going:
-        pass.hold |= !s.noticed;
+        pass.hold |= s.notice == nullptr;
         return true;
     case Go::Dead:
         s.reset = true;
@@ -642,10 +706,9 @@ void streamsWrite(const WifiDocument &doc, Pass &pass)
         {
             continue;
         }
-        if (!s.frame.writing() && !s.noticed)
+        if (!s.frame.writing() && s.notice == nullptr)
         {
-            s.noticed = true;
-            s.frame.begin(sizeof kSuperseded - 1, 0, 0, pass.now);
+            endStream(s, kSuperseded, pass.now);
         }
         owed |= streamAdvance(s, pass);
     }
@@ -729,6 +792,62 @@ bool statusHeld()
     return false;
 }
 
+void closeHeld(const WifiAnswer &stopped, Pass &pass)
+{
+    AsyncWebServerRequest *const post = gPost.get();
+    if (post != nullptr && !heldResponse(post).filled())
+    {
+        pass.wrote |= answerHeld(post, stopped, pass.now);
+    }
+    release();
+    for (PageRequest &held : gStatus)
+    {
+        AsyncWebServerRequest *const r = held.get();
+        if (r == nullptr)
+        {
+            continue;
+        }
+        HeldResponse &response = heldResponse(r);
+        if (!response.filled())
+        {
+            pass.wrote |= answerHeld(r, stopped, pass.now);
+        }
+        else if (response.document() && response.writing())
+        {
+            r->client()->abort();
+        }
+        held.release();
+    }
+    while (gWaitingCount.get() != 0)
+    {
+        const Waiting *w;
+        if (AsyncWebServerRequest *const r = takeWaiting(w))
+        {
+            pass.wrote |= startWaiting(r, *w, w->pageOwn ? kStoppedHtml : nullptr, pass.now);
+        }
+    }
+}
+
+void closeStreams(Pass &pass)
+{
+    gNewest = nullptr;
+    for (Stream &s : gStreams)
+    {
+        if (!streamLive(s) || s.notice != nullptr)
+        {
+            continue;
+        }
+        if (s.frame.writing())
+        {
+            s.reset = true;
+            s.socket->abort();
+            continue;
+        }
+        endStream(s, kClosedNotice, pass.now);
+        (void)streamAdvance(s, pass);
+    }
+}
+
 void documentTick()
 {
     const uint32_t now = millis();
@@ -761,6 +880,16 @@ void documentTick()
     }
 }
 
+const WifiAnswer &stoppedAnswer()
+{
+    static const WifiAnswer a = [] {
+        WifiAnswer built;
+        wifiErrorAnswer(built, 503, RouteError::Stopped);
+        return built;
+    }();
+    return a;
+}
+
 class PageHandler : public AsyncWebHandler
 {
 public:
@@ -779,6 +908,11 @@ public:
             return;
         }
         const Found f = find(r);
+        if (gClosed.get() && f.kind != Kind::Favicon)
+        {
+            refuse(r, f.kind);
+            return;
+        }
         switch (f.kind)
         {
         case Kind::Route:
@@ -846,6 +980,16 @@ private:
             return {Kind::Status, 0};
         }
         return {Kind::None, 0};
+    }
+
+    static void refuse(AsyncWebServerRequest *r, Kind kind)
+    {
+        if (kind == Kind::Asset)
+        {
+            sendHtml(r, kStoppedHtml);
+            return;
+        }
+        wifiSend(r, stoppedAnswer());
     }
 
     const WifiPageAsset *assets_ = nullptr;
@@ -920,6 +1064,30 @@ void wifiPageUpdate()
     answerPending();
     startNext();
     documentTick();
+}
+
+void wifiPageClose()
+{
+    Pass pass = {millis(), false};
+    {
+        RtosLock::Held held(gPageLock);
+        if (gClosed.get())
+        {
+            return;
+        }
+        gClosed.set(true);
+        closeHeld(stoppedAnswer(), pass);
+        closeStreams(pass);
+    }
+    if (pass.wrote)
+    {
+        observe();
+    }
+}
+
+bool wifiPageOpen()
+{
+    return !gClosed.get();
 }
 
 void wifiPageOnStreamLost(void (*lost)())

@@ -4,17 +4,7 @@ namespace
 {
 bool fcGoneQuiet(FcState fc)
 {
-    switch (fc)
-    {
-    case FcState::Identifying:
-    case FcState::NotIdentified:
-        return true;
-    case FcState::UnsupportedVariant:
-    case FcState::UnsupportedVersion:
-    case FcState::Supported:
-        return false;
-    }
-    return false;
+    return !fcAnswered(fc);
 }
 
 void raisePerSlot(Diagnostics &out, uint8_t slotMask, Condition c, CapabilityState state)

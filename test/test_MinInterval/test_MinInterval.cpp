@@ -2,8 +2,9 @@
 
 #include <unity.h>
 
+#include "ControlEvaluator.h"
 #include "MinInterval.h"
-#include "PushButton.h"
+#include "StableLevel.h"
 
 void setUp() {}
 void tearDown() {}
@@ -13,10 +14,10 @@ namespace
 
 const uint32_t kMs = MinInterval::kDefaultMs;
 
-void the_default_interval_is_400_ms_and_a_push_button_takes_it()
+void the_default_interval_is_400_ms_and_a_control_takes_it()
 {
     TEST_ASSERT_EQUAL_UINT32(400, kMs);
-    TEST_ASSERT_EQUAL_UINT32(kMs, PushButton::kDefaultMinIntervalMs);
+    TEST_ASSERT_EQUAL_UINT32(kMs, ControlEvaluator::Config().minIntervalMs);
 }
 
 void a_command_one_millisecond_inside_the_interval_is_discarded()
@@ -72,23 +73,30 @@ void no_spacing_admits_two_commands_in_the_same_millisecond()
     TEST_ASSERT_TRUE(none.admit(1000));
 }
 
-bool pressAt(PushButton &pb, uint32_t at)
+struct Press
 {
-    pb.update(false, true, at - 100);
-    pb.update(true, true, at - 50);
-    return pb.update(true, true, at);
+    StableLevel<bool> level;
+    MinInterval spacing;
+};
+
+bool pressAt(Press &pb, uint32_t at)
+{
+    pb.level.update(false, true);
+    pb.level.update(false, true);
+    pb.level.update(true, true);
+    return pb.level.update(true, true) && pb.spacing.admit(at);
 }
 
 void a_press_one_millisecond_inside_the_interval_is_discarded()
 {
-    PushButton pb;
+    Press pb;
     TEST_ASSERT_TRUE(pressAt(pb, 1000));
     TEST_ASSERT_FALSE(pressAt(pb, 1000 + kMs - 1));
 }
 
 void a_press_whose_second_sample_is_at_the_interval_is_emitted()
 {
-    PushButton pb;
+    Press pb;
     TEST_ASSERT_TRUE(pressAt(pb, 1000));
     TEST_ASSERT_TRUE(pressAt(pb, 1000 + kMs));
 }
@@ -98,7 +106,7 @@ void a_press_whose_second_sample_is_at_the_interval_is_emitted()
 int main(int, char **)
 {
     UNITY_BEGIN();
-    RUN_TEST(the_default_interval_is_400_ms_and_a_push_button_takes_it);
+    RUN_TEST(the_default_interval_is_400_ms_and_a_control_takes_it);
     RUN_TEST(a_command_one_millisecond_inside_the_interval_is_discarded);
     RUN_TEST(a_command_at_the_interval_is_admitted);
     RUN_TEST(the_interval_runs_from_the_last_admitted_command);

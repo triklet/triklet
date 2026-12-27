@@ -63,9 +63,11 @@ private:
     void resetModeState();
     void pushMode(uint8_t src);
     bool write(const uint8_t *frame, uint16_t n, uint8_t cmdId, Frame of = Frame::Session);
+    uint16_t commandSeq() { return pendingSeq_ = seq_++; }
     void sessionLive();
 
     uint16_t seq_;
+    uint16_t pendingSeq_;
 
     char identifier_[kDumlIdentifierChars + 1];
 

@@ -9,6 +9,24 @@
 
 namespace
 {
+template <typename E>
+void code(JsonOut &j, E e)
+{
+    j.integer(static_cast<long>(e));
+}
+
+void model(JsonOut &j, CameraModel m)
+{
+    j.key("model");
+    code(j, cameraModelFacts(m).model);
+}
+
+void support(JsonOut &j, CameraModel m)
+{
+    j.key("support");
+    code(j, cameraSupportFor(m));
+}
+
 void update(JsonOut &j, const UpdateStatus &u)
 {
     j.beginObject();
@@ -30,7 +48,7 @@ void control(JsonOut &j, const char *name, const ControlConfig &c)
     j.key(name);
     j.beginObject();
     j.key("kind");
-    j.str(controlKindName(c.kind));
+    code(j, c.kind);
     j.key("aux");
     j.integer(c.aux);
     j.key("range");
@@ -101,8 +119,12 @@ void pairSheet(JsonOut &j, const SetupSnapshot &s)
         j.beginObject();
         j.key("id");
         j.str(id);
-        j.key("model");
-        j.str(cameraShownName(c.identity));
+        model(j, c.identity.model);
+        if (c.identity.model == CameraModel::Unknown)
+        {
+            j.key("maker");
+            code(j, c.identity.maker);
+        }
         j.key("name");
         j.str(c.name);
         j.key("rssi");
@@ -112,8 +134,7 @@ void pairSheet(JsonOut &j, const SetupSnapshot &s)
             j.boolean(c.awake);
         else
             j.null();
-        j.key("support");
-        j.str(cameraSupportName(cameraSupportFor(c.identity.model)));
+        support(j, c.identity.model);
         j.endObject();
     }
     j.endArray();
@@ -257,15 +278,13 @@ void cameraList(JsonOut &j, const SetupSnapshot &s)
         j.str(r.cameraName);
         j.key("osdName");
         j.str(r.osdName);
-        j.key("model");
-        j.str(cameraModelName(r.model));
-        j.key("support");
-        j.str(cameraSupportName(cameraSupportFor(r.model)));
+        model(j, r.model);
+        support(j, r.model);
         j.key("lacks");
         j.integer(cameraModesLacked(r.model));
         j.key("presence");
         if (s.presenceCurrent)
-            j.str(cameraPresenceName(s.cameraPresence[i]));
+            code(j, s.cameraPresence[i]);
         else
             j.null();
         j.endObject();
@@ -292,10 +311,8 @@ void activeCamera(JsonOut &j, const SetupSnapshot &s)
     j.str(s.active.cameraName);
     j.key("osdName");
     j.str(s.active.osdName);
-    j.key("model");
-    j.str(cameraModelName(s.active.model));
-    j.key("support");
-    j.str(cameraSupportName(cameraSupportFor(s.active.model)));
+    model(j, s.active.model);
+    support(j, s.active.model);
     j.key("state");
     j.str(cameraTruthStateName(t.state()));
     j.key("offline");
@@ -344,16 +361,14 @@ void fcLink(JsonOut &j, const SetupSnapshot &s)
     j.key("variant");
     j.str(fcVariantName(s.variant));
     char text[24];
-    snprintf(text, sizeof text, "%u.%u.%u", (unsigned)s.version.major, (unsigned)s.version.minor,
-             (unsigned)s.version.patch);
+    fcVersionText(s.variant, s.version, text, sizeof text);
     j.key("version");
     j.str(text);
     FcVersion floor;
     const bool haveFloor = s.floors.floor(s.variant, floor);
     if (haveFloor)
     {
-        snprintf(text, sizeof text, "%u.%u.%u", (unsigned)floor.major, (unsigned)floor.minor,
-                 (unsigned)floor.patch);
+        fcVersionText(s.variant, floor, text, sizeof text);
     }
     j.key("minVersion");
     j.str(haveFloor ? text : "");
@@ -444,6 +459,8 @@ void render(JsonOut &j, const SetupSnapshot &s, uint16_t sections)
     j.beginObject();
     j.key("modes");
     j.integer(s.bridge.enabledModes);
+    j.key("maxAux");
+    j.integer(s.maxAux);
     for (uint8_t i = 0; i < kControlActions; i++)
     {
         const ControlAction a = (ControlAction)i;
@@ -540,13 +557,13 @@ void render(JsonOut &j, const SetupSnapshot &s, uint16_t sections)
         const Diagnostics::Active &a = s.conditions.at(i);
         j.beginObject();
         j.key("c");
-        j.str(conditionName(a.c));
+        code(j, a.c);
         j.key("state");
-        j.str(capabilityStateName(a.s));
+        code(j, a.s);
         j.key("detail");
         j.integer(a.detail);
         j.key("guidance");
-        j.str(guidanceName(Diagnostics::guidanceFor(a.c)));
+        code(j, Diagnostics::guidanceFor(a.c));
         j.endObject();
     }
     j.endArray();

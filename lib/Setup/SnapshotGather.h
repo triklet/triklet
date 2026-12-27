@@ -65,13 +65,15 @@ struct SnapshotSources
     bool cameraFunctionAtBoot;
     bool lazyStartAtBoot;
 
+    uint8_t maxAux;
+
     SnapshotSources()
         : now(0), mode(BridgeMode::Setup), substate(SetupSubstate::Idle), link(),
           entry(nullptr), active(nullptr), activePriority(0), truth(nullptr),
           activeLink(CameraLinkState::Idle), activeLazy(CameraLazy::None), set(nullptr), availabilityCurrent(true), bonds(0), discovery(nullptr),
           pairing(nullptr), identify(nullptr), identifyAction(ControlAction::Record),
           controls(nullptr), controlEvents(nullptr), osd(nullptr), fcBaud(0), apIp(nullptr), apSsid(nullptr), target(""), firmware(""), update(nullptr),
-          cameraFunctionAtBoot(true), lazyStartAtBoot(false)
+          cameraFunctionAtBoot(true), lazyStartAtBoot(false), maxAux(ControlSample::kMaxAux)
     {
     }
 };

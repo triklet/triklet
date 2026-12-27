@@ -365,6 +365,12 @@ void the_pairing_status_claims_only_the_two_codes_seen()
     TEST_ASSERT_FALSE(dumlPairingStatus(wrongHi, sizeof(wrongHi), s));
     TEST_ASSERT_FALSE(dumlPairingStatus(already, 1, s));
     TEST_ASSERT_FALSE(dumlPairingStatus(nullptr, 2, s));
+
+    const uint8_t yes[] = {0x01}, no[] = {0x00};
+    TEST_ASSERT_TRUE(dumlPairingApproved(yes, sizeof yes));
+    TEST_ASSERT_FALSE(dumlPairingApproved(no, sizeof no));
+    TEST_ASSERT_FALSE(dumlPairingApproved(yes, 0));
+    TEST_ASSERT_FALSE(dumlPairingApproved(nullptr, 1));
 }
 
 void the_parameter_frame_layout_holds_on_captured_frames()

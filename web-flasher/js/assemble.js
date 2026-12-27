@@ -58,7 +58,7 @@ export function uid(phrase) {
     return Array.from({length: 6}, (_, i) => parseInt(digest.slice(2 * i, 2 * i + 2), 16));
 }
 
-export function firmwareEnd(data) {
+function firmwareEnd(data) {
     if (data.length < 24) throw new AssemblyError(`the firmware is ${data.length} bytes, shorter than an image header`);
     if (data[0] !== 0xe9) throw new AssemblyError('the firmware does not start with the ESP image magic');
     const segments = data[1];

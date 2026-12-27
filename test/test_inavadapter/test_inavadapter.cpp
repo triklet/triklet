@@ -25,11 +25,16 @@ struct InavAdapter
     InavDialect dialect;
     InavControlPoll control;
     FcExchange exchange;
+    MspClient &msp;
 
     InavAdapter(MspClient &msp, uint32_t pollMs)
-        : dialect(msp), control(msp, pollMs), exchange(msp, dialect, &control) {}
+        : dialect(msp), control(msp, pollMs), exchange(msp, dialect, &control), msp(msp) {}
 
-    void update(uint32_t now) { exchange.update(now); }
+    void update(uint32_t now)
+    {
+        msp.update(now);
+        exchange.update(now, msp.take());
+    }
     void redetected() { exchange.redetected(); }
     bool takeSample(ControlSample &out) { return control.takeSample(out); }
     bool qualified() const { return control.qualified(); }

@@ -1,5 +1,6 @@
 import {ESPLoader, Transport} from '../vendor/esptool-js-0.6.0/bundle.js';
 import {POWER_CYCLE, StepError} from './errors.js';
+import {sleep} from './link.js';
 import {md5hex} from './md5.js';
 
 const APP_ADDRESS = 0x10000;
@@ -25,7 +26,7 @@ async function restart(loader, log, watchdog) {
     try {
         await loader.writeReg(wdt.protect, 0);
     } catch (e) {  }
-    await new Promise((r) => setTimeout(r, 500));
+    await sleep(500);
 }
 
 function newLoader(transport, baudrate, log) {
@@ -60,20 +61,21 @@ async function disconnect(transport) {
 }
 
 export async function installParts(port, parts, chip, how, log, progress) {
+    const noun = how.noun || 'board';
     const transport = new Transport(port, false);
     const loader = newLoader(transport, how.baud, log);
     try {
         try {
             await loader.main('default_reset');
         } catch (e) {
-            throw new StepError(`The board did not answer esptool: ${e.message}.`,
+            throw new StepError(`The ${noun} did not answer esptool: ${e.message}.`,
                 'Nothing was written. ' + how.noAnswer);
         }
         const found = loader.chip.CHIP_NAME;
-        log(`esptool-js: the board is an ${found}`);
+        log(`esptool-js: the ${noun} is an ${found}`);
         if (found !== chip) {
-            throw new StepError(`The board is an ${found} and the firmware is built for an ${chip}.`,
-                'Nothing was written. Check which board you have, choose it, and press Install again.');
+            throw new StepError(`The ${noun} is an ${found} and the firmware is built for an ${chip}.`,
+                `Nothing was written. Check which ${noun} you have, choose it, and press Install again.`);
         }
         const sizes = parts.map((p) => p.data.length);
         let total = 0;
@@ -81,13 +83,13 @@ export async function installParts(port, parts, chip, how, log, progress) {
         if (how.erase) log('esptool-js: erasing the whole chip first');
         await writeParts(loader, parts.map((p) => ({data: p.data, address: p.address})),
             (i, written, of) => progress(before[i] + (of ? sizes[i] * written / of : 0), total),
-            'A first install can be run again: press Install again. If the board no longer answers: ' +
-            how.noAnswer, Boolean(how.erase));
+            `A first install can be run again: press Install again. If the ${noun} no longer answers: ` +
+            how.noAnswer, how.erase);
         try {
             await restart(loader, log, how.watchdog);
             return true;
         } catch (e) {
-            log(`the board was not reset: ${e.message}`);
+            log(`the ${noun} was not reset: ${e.message}`);
             return false;
         }
     } finally {
@@ -109,7 +111,7 @@ export async function writeImage(port, baud, image, chip, log, progress) {
         log(`esptool-js: the device is an ${found}`);
         if (found !== chip) {
             throw new StepError(`The device is an ${found} and the image is built for an ${chip}.`,
-                'Nothing was written. Choose the image for this board. ' + POWER_CYCLE);
+                'Nothing was written. Choose the image for this device. ' + POWER_CYCLE);
         }
         loader.IS_STUB = true;
         loader.FLASH_WRITE_SIZE = BLOCK;

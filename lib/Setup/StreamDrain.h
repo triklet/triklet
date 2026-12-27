@@ -10,6 +10,9 @@ constexpr uint32_t kPageStaleMs = 3000;
 constexpr uint32_t kSupersededAckMs = 2000;
 static_assert(kSupersededAckMs < kPageStaleMs, "the page it left is told before it would poll");
 
+constexpr char kSuperseded[] = "event: superseded\ndata: \n\n";
+constexpr char kClosedNotice[] = "event: closed\ndata: Stopped\n\n";
+
 inline size_t streamToEvict(const uint32_t *opened, const bool *done, size_t count, size_t newest)
 {
     size_t first = count;

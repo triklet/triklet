@@ -81,7 +81,7 @@ const CameraModelFacts &cameraModelFacts(CameraModel model);
 CameraModel cameraModelReported(CameraProtocol protocol, uint32_t id);
 CameraModel cameraModelAdvertised(CameraMaker maker, uint32_t id);
 
-const char *cameraShownName(const AdvertIdentity &id);
+const char *cameraMakerName(CameraMaker maker);
 
 bool readinessNeedsActiveScan(CameraModel model);
 

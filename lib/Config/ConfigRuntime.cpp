@@ -5,6 +5,17 @@
 #include "ConfigGates.h"
 #include "TextCopy.h"
 
+namespace
+{
+template <typename Store, typename Doc, typename Validate, typename Defaults>
+LoadResult loadReadTwice(Store &store, Doc &out, Validate isValid, Defaults makeDefaults)
+{
+    const LoadResult r = store.load(out, isValid, makeDefaults);
+    return r == LoadResult::Reset ? store.load(out, isValid, makeDefaults) : r;
+}
+
+} // namespace
+
 ConfigRuntime::ConfigRuntime()
     : pairStore_(kPairKeyA, kPairKeyB),
       configStore_(kConfigKeyA, kConfigKeyB),
@@ -12,7 +23,9 @@ ConfigRuntime::ConfigRuntime()
       document_(),
       reconciliation_(),
       pending_(false),
-      commitOwed_(false)
+      commitOwed_(false),
+      pairsKnown_(false),
+      maxAux_(ControlSample::kMaxAux)
 {
 }
 
@@ -24,10 +37,10 @@ void ConfigRuntime::begin()
 
 void ConfigRuntime::load()
 {
-    pairStore_.load(pairs_, PairValidate::check, PairSetEmpty());
+    pairsKnown_ = loadReadTwice(pairStore_, pairs_, PairValidate::check, PairSetEmpty()) != LoadResult::Reset;
 
     const ConfigDefaultsAround defaults = {&pairs_};
-    configStore_.load(document_, ConfigValidate::checkDocument, defaults);
+    loadReadTwice(configStore_, document_, ConfigValidate::checkDocument, defaults);
 
     reconciliation_ = Reconcile::entries(pairs_, document_);
     pending_ = reconciliation_.configChanged();
@@ -35,7 +48,17 @@ void ConfigRuntime::load()
 
 void ConfigRuntime::reconcileBonds()
 {
-    Reconcile::bonds(pairs_, reconciliation_);
+    deleteOrphanBonds(reconciliation_);
+    markLostBonds();
+}
+
+void ConfigRuntime::deleteOrphanBonds(Reconciliation &found)
+{
+    if (!pairsKnown_)
+    {
+        return;
+    }
+    Reconcile::orphans(pairs_, found);
 }
 
 void ConfigRuntime::markLostBonds()
@@ -45,7 +68,7 @@ void ConfigRuntime::markLostBonds()
 
 Verdict ConfigRuntime::check(const ConfigDocument &doc) const
 {
-    const ConfigAgainstPaired gate = {&pairs_, &document_};
+    const ConfigAgainstPaired gate = {&pairs_, &document_, maxAux_};
     return gate(doc);
 }
 
@@ -72,10 +95,26 @@ LoadResult ConfigRuntime::configResult() const
     return (commitOwed_ && stored != LoadResult::Reset) ? LoadResult::Degraded : stored;
 }
 
+bool ConfigRuntime::pairingWouldReplaceStoredSet() const
+{
+    if (pairsKnown_)
+    {
+        return false;
+    }
+    PairStore probe(kPairKeyA, kPairKeyB);
+    PairSet stored;
+    const LoadResult r = probe.load(stored, PairValidate::check, PairSetEmpty());
+    return r == LoadResult::Ok || r == LoadResult::Degraded;
+}
+
 bool ConfigRuntime::persistPaired(CameraRecord &record)
 {
     const uint8_t slot = record.slot;
     if (slot == 0 || slot > kCameraSlots || pairs_.records[slot - 1].used())
+    {
+        return false;
+    }
+    if (pairingWouldReplaceStoredSet())
     {
         return false;
     }
@@ -213,6 +252,6 @@ bool ConfigRuntime::makeRoomForBond(const CameraRecord &record)
         return true;
     }
     Reconciliation found;
-    Reconcile::orphans(pairs_, found);
+    deleteOrphanBonds(found);
     return keyStoreCount() < kCameraSlots;
 }

@@ -129,9 +129,9 @@ export function portProblem(row, flavor, product = BRIDGE) {
     }
     if (row.mask) {
         const names = functionNames(row.mask, flavor).join(' and ');
-        const rx = row.mask & SERIAL_RX ? ' Serial RX usually means the aircraft\'s receiver is on this UART: if the ' +
-            'bridge is wired to another UART, choose that one instead.' : '';
-        return `${row.name} has ${names} on, and the page can only reach the bridge through a UART with no ` +
+        const rx = row.mask & SERIAL_RX ? ' Serial RX usually means the aircraft\'s receiver is on this UART: if ' +
+            'triklet is wired to another UART, choose that one instead.' : '';
+        return `${row.name} has ${names} on, and the page can only reach triklet through a UART with no ` +
             `function.${rx} To use ${row.name}: ${fix(`turn ${names} off on ${row.name}`)}`;
     }
     if (row.mspBaud !== MSP_RATE) {
@@ -179,7 +179,7 @@ export function echoProblem(echo, ident, baud, out, product = BRIDGE) {
     if (echo.alreadyOpen && product !== INTEGRATED) {
         return {problem: 'The flight controller says the port was already open, so it keeps that port\'s own ' +
             'rate. Nothing was sent to it.',
-        advice: 'Turn every function off on the bridge\'s port in the Ports tab, Save and Reboot. ' + POWER_CYCLE};
+        advice: 'Turn every function off on triklet\'s port in the Ports tab, Save and Reboot. ' + POWER_CYCLE};
     }
     if (echo.baud !== null && echo.baud !== baud && !echo.alreadyOpen) {
         return {problem: `The flight controller opened the port at ${echo.baud}, not ${baud}. Nothing was sent to it.`,
@@ -197,11 +197,16 @@ export const CRSF_PING = crsfFrame([0x28, 0xec, 0xc8]);
 export const CRSF_BL_TRIGGER = crsfFrame([0x32, ...ascii('blESP82')]);
 export const ROM_TRAINING = Uint8Array.from([0x07, 0x07, 0x12, 0x20, ...new Array(32).fill(0x55)]);
 
+const CRSF_SYNC = 0xc8;
+const CRSF_FC = 0xc8;
+const CRSF_RECEIVER = 0xec;
+
 export function deviceInfo(buf) {
     for (let i = 0; i + 3 < buf.length; i++) {
         const size = buf[i + 1];
-        if (buf[i + 2] !== 0x29 || size < 4 || i + 2 + size > buf.length) continue;
+        if (buf[i] !== CRSF_SYNC || buf[i + 2] !== 0x29 || size < 4 || i + 2 + size > buf.length) continue;
         const frame = buf.subarray(i + 2, i + 2 + size);
+        if (frame[1] !== CRSF_FC || frame[2] !== CRSF_RECEIVER) continue;
         if (crc8(frame.subarray(0, -1)) !== frame[frame.length - 1]) continue;
         const body = frame.slice(3, -1);
         const end = body.indexOf(0);
@@ -300,7 +305,16 @@ export function imageFacts(bytes) {
     return {chip, target, size: bytes.length};
 }
 
-export const runsImage = (device, name) => device.kind === 'bridge' && name.startsWith(device.image);
+export const imagesRun = (device, names) =>
+    device.kind === 'bridge' && device.image ? names.filter((n) => n.startsWith(device.image)) : [];
+
+export function runsImage(device, name, names = []) {
+    const fits = imagesRun(device, [...new Set([name, ...names])]);
+    if (!fits.includes(name)) return 'no';
+    return fits.length > 1 ? 'unsure' : 'yes';
+}
+
+export const imageNames = (manifest) => (manifest ? manifest.images.map((im) => im.name) : []);
 
 export function manifestBoards(manifest) {
     const boards = manifest.images.flatMap((im) => im.products.map((p) => ({
@@ -311,6 +325,8 @@ export function manifestBoards(manifest) {
 }
 
 export const fileSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export const baseName = (file) => file.split('/').pop();
 
 export function partsLayout(board) {
     if (!board.parts.length) {
@@ -338,8 +354,9 @@ export function describeDevice(d) {
 }
 
 function servedBy(device, manifest) {
+    const images = imagesRun(device, imageNames(manifest));
     const boards = manifest
-        ? manifestBoards(manifest).filter((b) => runsImage(device, b.image)).map((b) => b.product_name) : [];
+        ? manifestBoards(manifest).filter((b) => images.includes(b.image)).map((b) => b.product_name) : [];
     return boards.length ? `triklet for ${boards.join(', ')}` : 'triklet for a board not in the list';
 }
 
@@ -349,9 +366,12 @@ export function deviceLabel(d, manifest) {
 
 export function imageMatch(device, target, manifest, board) {
     if (device.kind === 'elrs') return nameMatch(device, board, 'board');
-    return runsImage(device, target)
-        ? {ok: true, text: `The bridge runs triklet for ${board.product_name}.`}
-        : {ok: false, text: `The bridge runs ${servedBy(device, manifest)}, not for ${board.product_name}.`};
+    const runs = runsImage(device, target, imageNames(manifest));
+    if (runs === 'yes') return {ok: true, text: `The board runs triklet for ${board.product_name}.`};
+    return {ok: false, text: runs === 'unsure'
+        ? `The board runs ${servedBy(device, manifest)}: the page cannot tell which. Check that it is ` +
+          `${board.product_name}.`
+        : `The board runs ${servedBy(device, manifest)}, not for ${board.product_name}.`};
 }
 
 function nameMatch(device, chosen, noun) {
@@ -363,33 +383,42 @@ function nameMatch(device, chosen, noun) {
             `. Check that you chose the right ${noun}.`};
 }
 
-export function writeVerdict(device, written) {
-    if (runsImage(device, written)) {
-        return {ok: true, text: 'triklet is written and running: the bridge answers with the new firmware.'};
+export function writeVerdict(device, written, names = [], label = 'this board') {
+    const runs = runsImage(device, written, names);
+    if (runs === 'yes') return {ok: true, text: `The board runs triklet for ${label}.`};
+    if (runs === 'unsure') {
+        return {ok: false, unsure: true, text: 'The board answers with triklet, but the page cannot tell whether ' +
+            'it is the firmware written or the one for a similar board.'};
     }
     return {ok: false, text: device.kind === 'bridge'
-        ? 'The bridge answers, but with other firmware than the one written.'
+        ? 'The board answers, but with other firmware than the one written.'
         : `The device still answers as ExpressLRS ("${device.name}"): the new image did not boot.`};
 }
 
-export function defaultPort(rows, flavor, prefer = null, product = BRIDGE) {
+export function defaultPort(rows, flavor, product = BRIDGE) {
     const ready = rows.filter((r) => !portProblem(r, flavor, product)).map((r) => r.ident);
-    if (prefer !== null && ready.includes(prefer)) return prefer;
-    return ready.length ? ready[0] : null;
+    return ready.length === 1 ? ready[0] : null;
 }
 
-const INAV_FLOOR = [9, 0, 0];
+const FC_FLOORS = {
+    [BRIDGE]: {bf: [25, 12, 5], inav: [8, 0, 0]},
+    [INTEGRATED]: {bf: [25, 12, 5], inav: [9, 0, 0]},
+};
+const FLOOR_NAMES = {bf: (f) => `20${f.join('.')}`, inav: (f) => f.join('.')};
 
-export function fcWarning(flavor, version) {
-    if (flavor !== 'inav' || (version !== '?' && versionAtLeast(version, INAV_FLOOR))) return null;
-    return `${version === '?' ? 'The INAV version could not be read; triklet' : `INAV ${version} is older than`} ` +
-        `${INAV_FLOOR.join('.')}, the release triklet in a receiver is made for: ` +
-        'the receiver installs, but triklet may not reach the flight controller. Update INAV when you can.';
+export function fcWarning(flavor, version, product = INTEGRATED) {
+    const floor = (FC_FLOORS[product] || {})[flavor];
+    if (!floor || (version !== '?' && versionAtLeast(version, floor))) return null;
+    const name = FIRMWARES[flavor].name;
+    const needs = `${name} ${FLOOR_NAMES[flavor](floor)} or newer`;
+    const found = version === '?' ? `The ${name} version could not be read` : `This flight controller runs ${name} ${version}`;
+    return `triklet needs ${needs}. ${found}: the image installs, but triklet will not work with this ` +
+        `flight controller until you update ${name}.`;
 }
 
 export function receiverMatch(device, product) {
     if (device.kind !== 'elrs') {
-        return {ok: false, text: `A triklet bridge answers on this UART, not an ExpressLRS receiver. Check that ` +
+        return {ok: false, text: `triklet on dedicated hardware answers on this UART, not an ExpressLRS receiver. Check that ` +
             `you chose the receiver's UART.`};
     }
     return nameMatch(device, product, 'receiver');
@@ -405,7 +434,7 @@ export function stubMatch(name, family, product) {
 }
 
 export function receiverVerdict(device, product) {
-    if (device.kind !== 'elrs') return {ok: false, text: 'A triklet bridge answers, not the receiver written.'};
+    if (device.kind !== 'elrs') return {ok: false, text: 'triklet on dedicated hardware answers, not the receiver written.'};
     if (device.name !== product.device_name) {
         return {ok: false, text: `The receiver answers as "${device.name}", not as ${product.product_name}'s ` +
             `"${product.device_name}".`};
@@ -414,6 +443,5 @@ export function receiverVerdict(device, product) {
         return {ok: false, text: `The receiver answers as "${device.name}", but as ExpressLRS ${device.version} ` +
             'without triklet: the firmware written is not the one running.'};
     }
-    return {ok: true, text: `triklet ${device.triklet} is written and running: the receiver answers as ` +
-        `"${device.name}", with triklet in it.`};
+    return {ok: true, text: `The receiver runs triklet ${device.triklet} for ${product.product_name}.`};
 }

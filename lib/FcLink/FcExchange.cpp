@@ -31,11 +31,8 @@ bool FcExchange::rxMap(RxMap &out) const
     return true;
 }
 
-void FcExchange::update(uint32_t now)
+void FcExchange::update(uint32_t now, const MspClient::Reply &r)
 {
-    msp_.update(now);
-
-    const MspClient::Reply r = msp_.take();
     if (r.outcome != MspClient::Outcome::None)
     {
         ended(r, now);

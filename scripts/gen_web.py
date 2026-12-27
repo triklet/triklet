@@ -17,12 +17,13 @@ PAGE = 'web/index.html'
 LICENCE = 'LICENSE'
 
 
-Product = collections.namedtuple('Product', 'prefix omits out', defaults=((), None))
+Product = collections.namedtuple('Product', 'prefix omits codes out', defaults=((), None, None))
 
 PRODUCTS = {
     'standalone': Product('Web', out=OUT),
     'receiver': Product('TrikletWeb', omits=(
-        'fc', 'rc', 'entry', 'identify', 'monitor', 'fcSupported', 'osd', 'network', 'update')),
+        'rc', 'entry', 'identify', 'monitor', 'osd', 'network', 'update'),
+        codes=('model', 'maker', 'support', 'presence', 'kind')),
 }
 
 
@@ -222,12 +223,156 @@ def load_dictionaries(langs=None):
     return dicts
 
 
+def _embed_literal(page, token, value, what):
+    if page.count(token) != 1:
+        raise Refused('web/index.html holds %s %d times; the %s go in once' % (token.decode(), page.count(token), what))
+    blob = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+    return page.replace(token, blob.replace('</', '<\\/').encode('utf-8'))
+
+
 def embed(page, dicts):
-    if page.count(TOKEN) != 1:
-        raise Refused('web/index.html holds %s %d times; the dictionaries go in once' % (
-            TOKEN.decode(), page.count(TOKEN)))
-    blob = json.dumps(dicts, ensure_ascii=False, separators=(',', ':'))
-    return page.replace(TOKEN, blob.replace('</', '<\\/').encode('utf-8'))
+    return _embed_literal(page, TOKEN, dicts, 'dictionaries')
+
+
+CODE_TABLES = (
+    ('model', 'CameraModel', 'lib/Camera/CameraModel.h', 'kRows[]', 'lib/Camera/CameraProfile.cpp'),
+    ('maker', 'CameraMaker', 'lib/Camera/CameraDriver.h', 'cameraMakerName', 'lib/Camera/CameraProfile.cpp'),
+    ('support', 'CameraSupport', 'lib/Camera/CameraProfile.h', 'cameraSupportName', 'lib/Camera/CameraProfile.h'),
+    ('presence', 'CameraPresence', 'lib/Camera/CameraSet.h', 'cameraPresenceName', 'lib/Camera/CameraSet.h'),
+    ('kind', 'ControlKind', 'lib/Config/ConfigDocument.h', 'controlKindName', 'lib/Config/ConfigDocument.h'),
+    ('c', 'Condition', 'lib/Diag/Diagnostics.h', 'conditionName', 'lib/Diag/Diagnostics.h'),
+    ('state', 'CapabilityState', 'lib/Diag/Diagnostics.h', 'capabilityStateName', 'lib/Diag/Diagnostics.h'),
+)
+CODES_TOKEN = b'__CODES__'
+
+_CPP_TOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|(?P<c>//[^\n]*|/\*.*?\*/)', re.S)
+_CPP_NAME = r'"([^"\\\n]*)"'
+
+
+def _cpp_code(src):
+    return _CPP_TOKEN.sub(lambda m: ' ' if m.group('c') is not None else m.group(0), src)
+
+
+def _braced(src, pos, where):
+    if pos >= len(src) or src[pos] != '{':
+        raise Refused('%s: no body where one was expected' % where)
+    depth = 0
+    i = pos
+    while i < len(src):
+        token = _CPP_TOKEN.match(src, i)
+        if token:
+            i = token.end()
+            continue
+        if src[i] == '{':
+            depth += 1
+        elif src[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return src[pos + 1:i], i + 1
+        i += 1
+    raise Refused('%s: a body is never closed' % where)
+
+
+def enum_values(src, enum, where):
+    m = re.search(r'\benum\s+class\s+%s\s*(?::\s*\w+\s*)?(?=\{)' % enum, src)
+    if not m:
+        raise Refused('%s defines no enum class %s' % (where, enum))
+    body, _ = _braced(src, m.end(), where)
+    values = {}
+    value = 0
+    for item in (i.strip() for i in body.split(',')):
+        if not item:
+            continue
+        e = re.fullmatch(r'(\w+)(?:\s*=\s*(0[xX][0-9A-Fa-f]+|\d+))?', item)
+        if not e:
+            raise Refused('%s: %s holds "%s", which is not an enumerator' % (where, enum, item))
+        if e.group(2):
+            value = int(e.group(2), 0)
+        values[e.group(1)] = value
+        value += 1
+    if not values:
+        raise Refused('%s: %s has no enumerators' % (where, enum))
+    return values
+
+
+def _function_names(src, enum, function, where):
+    m = re.search(r'\bconst\s+char\s*\*\s*%s\s*\(\s*%s\s+\w+\s*\)\s*(?=\{)' % (function, enum), src)
+    if not m:
+        raise Refused('%s defines no const char *%s(%s)' % (where, function, enum))
+    body, _ = _braced(src, m.end(), where)
+    s = re.match(r'\s*switch\s*\(\s*\w+\s*\)\s*(?=\{)', body)
+    if not s:
+        raise Refused('%s: %s does not open with a switch' % (where, function))
+    cases, end = _braced(body, s.end(), where)
+    after = re.fullmatch(r'\s*(?:return\s+%s\s*;\s*)?' % _CPP_NAME, body[end:])
+    if not after:
+        raise Refused('%s: %s does more after its switch than return a name' % (where, function))
+    group = re.compile(r'\s*((?:case\s+%s::\w+\s*:\s*)+)(?:return\s+%s\s*;|break\s*;)' % (enum, _CPP_NAME))
+    names = {}
+    pos = 0
+    while pos < len(cases.rstrip()):
+        g = group.match(cases, pos)
+        if not g:
+            raise Refused('%s: %s has a case that is not a returned name: "%s"' % (
+                where, function, cases[pos:].strip().split('\n')[0]))
+        name = g.group(2) if g.group(2) is not None else after.group(1)
+        if name is None:
+            raise Refused('%s: %s breaks out of its switch and returns no name after it' % (where, function))
+        for label in re.findall(r'::(\w+)', g.group(1)):
+            if label in names:
+                raise Refused('%s: %s names %s twice' % (where, function, label))
+            names[label] = name
+        pos = g.end()
+    return names
+
+
+def _row_names(src, enum, table, where):
+    m = re.search(r'\b%s\s*=\s*(?=\{)' % re.escape(table), src)
+    if not m:
+        raise Refused('%s defines no table %s' % (where, table))
+    body, _ = _braced(src, m.end(), where)
+    names = {}
+    for row in re.finditer(r'\{\s*%s::(\w+)\s*,[^{}"]*%s' % (enum, _CPP_NAME), body):
+        if row.group(1) in names:
+            raise Refused('%s: %s has two rows for %s' % (where, table, row.group(1)))
+        names[row.group(1)] = row.group(2)
+    return names
+
+
+def code_table(enum, enum_src, namer, namer_src, where):
+    values = enum_values(enum_src, enum, where[0])
+    names = (_row_names if namer.endswith('[]') else _function_names)(namer_src, enum, namer, where[1])
+    missing = sorted(set(values) - set(names), key=values.get)
+    stray = sorted(set(names) - set(values))
+    if missing or stray:
+        raise Refused('%s: %s %s' % (where[1], namer, '; '.join(
+            (['names no %s' % ', '.join(missing)] if missing else []) +
+            (['names %s, which %s does not define' % (', '.join(stray), enum)] if stray else []))))
+    by_value = {}
+    for label, value in values.items():
+        if value in by_value:
+            raise Refused('%s: %s gives %s and %s the same value' % (where[0], enum, by_value[value], label))
+        by_value[value] = label
+    if sorted(by_value) != list(range(len(by_value))):
+        raise Refused('%s: %s does not number its values 0 to %d' % (where[0], enum, len(by_value) - 1))
+    return [names[by_value[v]] for v in range(len(by_value))]
+
+
+def load_codes(root=ROOT, keys=None):
+    sources = {}
+
+    def source(path):
+        if path not in sources:
+            with open(os.path.join(root, path), encoding='utf-8') as fh:
+                sources[path] = _cpp_code(fh.read())
+        return sources[path]
+
+    return {table: code_table(enum, source(enum_path), namer, source(namer_path), (enum_path, namer_path))
+            for table, enum, enum_path, namer, namer_path in CODE_TABLES if keys is None or table in keys}
+
+
+def embed_codes(page, codes):
+    return _embed_literal(page, CODES_TOKEN, codes, 'code tables')
 
 
 def gzip_bytes(raw):
@@ -235,7 +380,7 @@ def gzip_bytes(raw):
     return gz[:4] + bytes(4) + gz[8:9] + bytes([255]) + gz[10:]
 
 
-def shipped_page(product, raw, dicts):
+def shipped_page(product, raw, dicts, codes=None):
     cuts = {name: strip_comments(cut_regions(raw, name)) for name in PRODUCTS}
     stripped = cuts[product]
     for mark in (b'/*', b'<!--'):
@@ -249,7 +394,9 @@ def shipped_page(product, raw, dicts):
     if problems:
         raise Refused('; '.join(problems))
     mine = {lang: {k: v for k, v in d.items() if k in named} for lang, d in dicts.items()}
-    return embed(stripped, mine), len(stripped)
+    if codes is None:
+        codes = load_codes(keys=PRODUCTS[product].codes)
+    return embed_codes(embed(stripped, mine), codes), len(stripped)
 
 
 def _read(path):

@@ -4,6 +4,22 @@ Every release is listed here, newest first. The version is kept in `include/rele
 release is the tag `v<version>` on `main`. Each release on GitHub carries an image for every receiver
 the target generator can build; the README lists the boards that have been run on hardware.
 
+## 0.6.2 (2026-12-27)
+
+- Osmo Nano: a pairing rejected on the camera now fails, where the page showed the camera paired and the
+  camera asked again. An answer from the Nano settles only the request it answers.
+- Pairings survive a store that fails to read at boot: the store is read again, a new pairing that would
+  replace pairings that could not be read is refused before it starts, and the camera bonds are kept.
+- A Selector or push button counts a new press only after two samples away from the last one, so a
+  single noisy sample no longer re-triggers it.
+- Restoring ExpressLRS from Setup works again after an attempt that was abandoned part-way.
+- Web flasher: Flash stays off until a board and a port are chosen, a UART is picked for you only when it
+  is the only one ready, a retried or cancelled Connect leaves the flight controller's CLI, and the page
+  asks before you leave it mid-write. It warns of a flight controller older than triklet supports, says
+  when USB is unavailable because the page is not on https, and lists the ESP32 boards first.
+- On a receiver that hosts triklet: the page shows the flight controller, offers only the AUX channels
+  the receiver's link carries, and lazy start can be set with the camera function off.
+
 ## 0.6.1 (2026-12-15)
 
 - Runs on the ESP32-S3: the ESP32-S3 Super Mini and the ESP32-S3-Zero, installed over USB from the

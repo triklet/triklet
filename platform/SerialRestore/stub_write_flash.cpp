@@ -72,7 +72,23 @@ esp_command_error handle_flash_begin(uint32_t total_size, uint32_t offset)
     fs.remaining = total_size;
     if (total_size != 0)
     {
-        Update.begin(total_size);
+        if (Update.isRunning())
+        {
+            Update.abort();
+        }
+        if (!Update.begin(total_size))
+        {
+            fs.in_flash_mode = false;
+            switch (Update.getError())
+            {
+            case UPDATE_ERROR_OK:
+                return ESP_NO_MEMORY;
+            case UPDATE_ERROR_SIZE:
+                return ESP_TOO_MUCH_DATA;
+            default:
+                return ESP_FAILED_SPI_OP;
+            }
+        }
         fs.md5.begin();
     }
     return ESP_UPDATE_OK;

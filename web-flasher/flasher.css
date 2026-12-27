@@ -10,7 +10,7 @@
   --accent: #c80c0c;
   --btn-red: #d40d0d;
   --code-bg: #e8eae6;
-  --good: #1f8a55;
+  --good: #17703f;
   --warn: #9a5b00;
 }
 @media (prefers-color-scheme: dark) {
@@ -102,6 +102,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .paths { display: grid; grid-template-columns: max-content 1fr; gap: 18px 20px; align-items: start; }
 .paths button { width: 100%; text-align: left; }
 .paths p { margin: 0; font-size: 0.95rem; }
+.tag { display: inline-block; margin-left: 0.5em; padding: 0.05em 0.6em; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 650; }
 
 .notice { background: var(--bg); border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; padding: 0.8em 1.1em; margin: 0 0 1.2em; }
 .problem { background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; padding: 20px 24px; margin: 0 0 1.5em; }

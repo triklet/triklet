@@ -124,6 +124,7 @@ inline void CameraLink::idle()
     state_ = CameraLinkState::Idle;
     ready_ = false;
     up_ = false;
+    telemetry_.discard();
 }
 
 inline void CameraLink::raise(CameraLinkEvent ev)

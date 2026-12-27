@@ -63,6 +63,11 @@ bool cameraMakeRoomForBond(const CameraRecord &record)
     return gRuntime.makeRoomForBond(record);
 }
 
+bool cameraPairingWouldReplaceSet()
+{
+    return gRuntime.pairingWouldReplaceStoredSet();
+}
+
 bool cameraStoredDetails(const CameraRecord &record, CameraDetails &out)
 {
     return gDetails.stored(record, out);

@@ -25,7 +25,7 @@ namespace
 {
 
 const uint32_t kPassMs = 10;
-const uint32_t kSpacingMs = PushButton::kDefaultMinIntervalMs;
+const uint32_t kSpacingMs = MinInterval::kDefaultMs;
 const uint16_t kLow = 1000;
 const uint16_t kHigh = 2000;
 

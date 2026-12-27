@@ -97,7 +97,7 @@ const char *const BleCentral::kWorkerTaskName = "cb_camera";
 BleCentral::BleCentral()
     : scan_(nullptr), clients_(), tables_(), linkOwner_(nullptr), started_(false), sessions_(),
       sessionCount_(0), published_(), setupLevel_(0), setupPower_(false), applied_(BlePolicy::Run), appliedRuns_(false), appliedWatched_(),
-      quiet_(), quietSaid_(false), scanEnded_(false), parkWanted_(false), parked_(false), linkHandle_(BLE_HS_CONN_HANDLE_NONE)
+      quiet_(), quietSaid_(false), scanEnded_(false), linkHandle_(BLE_HS_CONN_HANDLE_NONE)
 {
 }
 
@@ -163,9 +163,9 @@ void BleCentral::workerLoop()
 {
     for (;;)
     {
-        if (stopping())
+        if (park_.park())
         {
-            rtosPark(parked_);
+            rtosPark();
         }
         applyPolicy();
         if (scanEnded_.get())
@@ -207,7 +207,7 @@ NimBLEClient *BleCentral::linked() const
 
 bool BleCentral::connect(const BleBond &b, NimBLEClient *&client, BleSession &by)
 {
-    if (stopping())
+    if (park_.wanted())
     {
         return false;
     }
@@ -237,7 +237,7 @@ bool BleCentral::connect(const BleBond &b, NimBLEClient *&client, BleSession &by
     c->setConnectTimeout(kConnectTimeoutS * 1000u);
     while (bootDialWaitMs((uint64_t)esp_timer_get_time() / 1000) > 0)
     {
-        if (by.dialOvertaken() || stopping())
+        if (by.dialOvertaken() || park_.wanted())
         {
             return false;
         }
@@ -253,7 +253,7 @@ bool BleCentral::connect(const BleBond &b, NimBLEClient *&client, BleSession &by
     const bool fresh = !tables_.holds(slot, b);
     for (;;)
     {
-        if (by.dialOvertaken() || stopping())
+        if (by.dialOvertaken() || park_.wanted())
         {
             break;
         }
@@ -308,7 +308,7 @@ bool BleCentral::stop(uint32_t boundMs)
     {
         return true;
     }
-    parkWanted_.set(true);
+    park_.ask();
     (void)ble_gap_conn_cancel();
     const uint16_t h = linkHandle_.get();
     if (h != BLE_HS_CONN_HANDLE_NONE)
@@ -316,11 +316,11 @@ bool BleCentral::stop(uint32_t boundMs)
         (void)ble_gap_terminate(h, BLE_ERR_REM_USER_CONN_TERM);
     }
     const uint32_t start = millis();
-    while (!parked_.get() && millis() - start < boundMs)
+    while (!park_.parked() && millis() - start < boundMs)
     {
         vTaskDelay(1);
     }
-    if (!parked_.get())
+    if (park_.withdraw())
     {
         return false;
     }

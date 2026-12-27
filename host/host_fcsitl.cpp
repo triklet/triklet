@@ -643,9 +643,11 @@ bool phaseIdentification(Rig &rig, const char *wantVariant, uint8_t wa, uint8_t 
     const FcVersion v = rig.link.version();
 
     const bool supported = st == FcState::Supported;
+    char version[24];
+    fcVersionText(va, v, version, sizeof version);
     record("identify.supported", supported,
-           fmt("state %s, %s %u.%u.%u, API %u.%u", fcStateName(st), variantName(va), v.major, v.minor,
-               v.patch, rig.link.apiMajor(), rig.link.apiMinor()));
+           fmt("state %s, %s %s, API %u.%u", fcStateName(st), variantName(va), version,
+               rig.link.apiMajor(), rig.link.apiMinor()));
 
     const bool variantOk = strcmp(variantName(va), wantVariant) == 0;
     record("identify.variant", variantOk, fmt("expected %s, decoded %s", wantVariant, variantName(va)));
@@ -1441,12 +1443,12 @@ bool phaseSetupSurface(Rig &rig, bool isInav)
     {
         char json[kSnapshotJsonBytes];
         const uint16_t n = writeSnapshotJson(snapshotFrom(rig, s, nullptr), json, sizeof json);
-        const std::string fcFrag = fmt("\"fc\":{\"state\":\"%s\",\"variant\":\"%s\",\"version\":\"%u.%u.%u\"",
-                                       fcStateName(rig.link.state()), fcVariantName(rig.link.variant()),
-                                       (unsigned)rig.link.version().major, (unsigned)rig.link.version().minor,
-                                       (unsigned)rig.link.version().patch);
+        char version[16];
+        fcVersionText(rig.link.variant(), rig.link.version(), version, sizeof version);
+        const std::string fcFrag = fmt("\"fc\":{\"state\":\"%s\",\"variant\":\"%s\",\"version\":\"%s\"",
+                                       fcStateName(rig.link.state()), fcVariantName(rig.link.variant()), version);
         const std::string rcFrag = fmt("\"rc\":{\"current\":%s,", rig.link.rcCurrent(hostMillis()) ? "true" : "false");
-        const std::string ctlFrag = "\"record\":{\"kind\":\"Trigger\",\"aux\":2,\"range\":[1600,2100]";
+        const std::string ctlFrag = "\"record\":{\"kind\":0,\"aux\":2,\"range\":[1600,2100]";
         const bool ok = n > 0 && strstr(json, fcFrag.c_str()) && strstr(json, rcFrag.c_str()) &&
                         strstr(json, ctlFrag.c_str()) && strstr(json, "\"conditions\":[]") &&
                         strstr(json, "\"entry\":null") && strstr(json, "\"header\":\"Setup\"");
@@ -1467,7 +1469,7 @@ bool phaseSetupSurface(Rig &rig, bool isInav)
         char json[kSnapshotJsonBytes];
         const uint16_t n = writeSnapshotJson(snapshotFrom(rig, s, nullptr), json, sizeof json);
         const bool ok = rep.ok() && s.config.document().bridge.record.aux == 3 && n > 0 &&
-                        strstr(json, "\"record\":{\"kind\":\"Trigger\",\"aux\":3,") != nullptr;
+                        strstr(json, "\"record\":{\"kind\":0,\"aux\":3,") != nullptr;
         record("setup.page.save", ok,
                fmt("reply %s, document aux %u, snapshot %s", rep.ok() ? "Ok" : "not ok",
                    (unsigned)s.config.document().bridge.record.aux, ok ? "shows it" : "DOES NOT show it"));

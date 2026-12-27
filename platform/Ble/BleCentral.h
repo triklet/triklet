@@ -10,6 +10,7 @@
 #include "CameraDrivers.h"
 #include "CameraScan.h"
 #include "CameraTask.h"
+#include "ParkRequest.h"
 #include "RtosQueue.h"
 #include "RtosWord.h"
 
@@ -90,12 +91,7 @@ private:
     RtosSnapshot<bool> activeScan_;
     RtosWord<bool> scanEnded_;
 
-    RtosWord<bool> parkWanted_;
-    RtosWord<bool> parked_;
-    bool stopping() const
-    {
-        return parkWanted_.get();
-    }
+    ParkRequest park_;
     RtosWord<uint16_t> linkHandle_;
 
     RtosQueue<BleAdvert, kAdverts> adverts_;
